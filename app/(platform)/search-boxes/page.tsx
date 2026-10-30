@@ -1,0 +1,61 @@
+import { Plus } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { MasterList } from "@/components/display/master-list";
+import { PageHeader } from "@/components/layout/page-header";
+import { SearchBoxEditor } from "@/components/search-boxes/search-box-editor";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { getSearchBoxUsage, listSearchBoxes, testSearchBox } from "@/lib/data/search-boxes";
+import { parseSelectedId } from "@/lib/schemas/queries";
+import type { SearchBoxFormValues } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Search Boxes" };
+
+const EMPTY_BOX: SearchBoxFormValues = { name: "", description: "", terms: [], fields: ["servicesPerformed", "legalCompanyName"] };
+
+export default async function SearchBoxesPage({ searchParams }: PageProps<"/search-boxes">) {
+  const requested = parseSelectedId(await searchParams);
+  const [boxes, usage] = await Promise.all([listSearchBoxes(), getSearchBoxUsage()]);
+  const selected = requested === "new" ? null : (boxes.find((box) => box.id === requested) ?? boxes[0] ?? null);
+  const initialTest = selected ? await testSearchBox(selected) : null;
+  const values: SearchBoxFormValues = selected
+    ? { name: selected.name, description: selected.description, terms: selected.terms, fields: selected.fields }
+    : EMPTY_BOX;
+
+  return (
+    <>
+      <PageHeader
+        title="Search Boxes"
+        description="Packaged Gorilla Search-style lookups: one set of terms searched across several fields at once."
+        actions={
+          <Button asChild variant="primary">
+            <Link href="/search-boxes?id=new" scroll={false}>
+              <Plus /> New search box
+            </Link>
+          </Button>
+        }
+      />
+      <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <MasterList
+          label="Search boxes"
+          selectedId={selected?.id ?? null}
+          hrefFor={(id) => `/search-boxes?id=${id}`}
+          items={boxes.map((box) => ({
+            id: box.id,
+            title: box.name,
+            subtitle: `${box.terms.length} terms · ${box.fields.length} fields`,
+            meta: usage[box.id]?.length ? <Badge tone="accent">Used in {usage[box.id].length}</Badge> : null,
+          }))}
+        />
+        <SearchBoxEditor
+          key={selected?.id ?? "new"}
+          boxId={selected?.id ?? null}
+          defaultValues={values}
+          usedBy={(selected && usage[selected.id]?.map((campaign) => campaign.name)) || []}
+          initialTest={initialTest}
+        />
+      </div>
+    </>
+  );
+}

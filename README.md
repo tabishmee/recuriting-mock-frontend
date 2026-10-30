@@ -1,36 +1,102 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ProfileGorilla · Campaigns (frontend)
 
-## Getting Started
+The internal campaign platform. Admins build structured campaigns (criteria with Required/Preferred rules, nested AND/OR groups and Gorilla Search-style search boxes) that sort synced contractor profiles into **Strong Match**, **Possible Match** and **Not Currently Qualified**.
 
-First, run the development server:
+This build runs on **mock data only**. The data layer is shaped so the PostgreSQL + Zoho Analytics backend can replace it without touching components.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000 (redirects to /overview; /login shows the mocked sign-in)
+npm run lint
+npm run build
+npm test           # Vitest: matching engine, criteria validation, data layer
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Stack: Next.js 16 App Router (Cache Components), React 19, TypeScript strict, Tailwind CSS v4, Radix primitives (shadcn-style, in `components/ui`), TanStack Table v9, react-hook-form + zod 4, Recharts, date-fns, motion, tiptap, sonner, exceljs.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Folder structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+app/
+  (auth)/login/                 Mocked Zoho / Google sign-in
+  (platform)/                   Sidebar + top bar shell (layout.tsx), page fade-in (template.tsx)
+    overview/  profiles/  profiles/[id]/
+    campaigns/  campaigns/new/  campaigns/[id]/edit/
+    campaigns/[id]/(tabs)/      results · criteria · content · logs (shared header + tabs)
+    search-boxes/  content/{templates,questions,drip-timing}/
+    sync-logs/  settings/{general,users-roles,fields}/
+  api/campaigns/[id]/export/    CSV / Excel export (route handler)
+components/
+  ui/                           Primitives only: button, select, multi-select, checkbox, dialog, sheet…
+  layout/                       Sidebar, top bar, breadcrumbs, page header, route tabs
+  data-table/                   Reusable server-paginated table, toolbar filters, URL state
+  criteria-builder/             Nested AND/OR builder, plain-English sentence, live estimate
+  status/                       Status badges, stat card, stacked status bar, data-issue chips
+  campaign-wizard/  campaigns/  profiles/  content/  search-boxes/  sync-logs/  settings/
+  display/  feedback/  forms/  charts/   Shared display pieces, skeletons/errors, inputs, charts
+config/                         Navigation, campaign types, operators, field library, constants
+lib/
+  data/                         Repositories, one per domain (the only data entry point)
+  mock/                         Seeded faker generators + fixtures + in-memory store
+  matching/                     evaluate.ts (pure) + describe, rules, tree helpers, tests
+  actions/                      Server actions: validate with zod → call repositories → revalidate
+  schemas/                      All zod schemas (forms, domain records, URL query parsing)
+  types/                        Domain types inferred from the schemas
+  export/  utils/               CSV/XLSX builders, formatting, clock, class names
+```
 
-## Learn More
+Conventions:
 
-To learn more about Next.js, take a look at the following resources:
+- **Server Components by default.** `"use client"` only on interactive leaves (tables, forms, menus).
+- **Every route** has `loading.tsx` (skeletons that mirror the layout) and `error.tsx` (shared `RouteError`).
+- **List state lives in the URL** (`?state=TX&sort=name.asc&page=2`). Pages parse it with `lib/schemas/queries.ts`, ask the repository for one page, and render. Rows are never all sent to the browser.
+- **Two views where it helps.** Campaigns and campaign results each have a Table and a Board (`?view=board`). Dragging a campaign card changes its status; dragging a result card sets a manual status for that profile in that campaign (kept across re-runs, shown as "manual", reversible with "Reset to computed"). Every drag has a keyboard equivalent in the card menu.
+- **Status rules are adjustable.** The global Strong Match threshold lives in Settings; a campaign can override it in its Details step.
+- **One matching path.** `lib/matching/evaluate.ts` is used by the builder's live estimate (server action), the campaign results, the exports and the profile detail. Tests live next to it.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Design tokens
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+All colors are CSS variables in `app/globals.css`, mapped to Tailwind utilities in `@theme inline`. Components only use the utilities (`bg-surface`, `text-ink-muted`, `bg-strong-soft text-strong`…). There are no hex values in components.
 
-## Deploy on Vercel
+| Token | Value | Utility | Use |
+|---|---|---|---|
+| `--background` | `#F7F6F3` | `bg-background` | App background |
+| `--surface` | `#FFFFFF` | `bg-surface` | Cards, tables, panels |
+| `--ink` / `--ink-muted` | `#1C2430` / `#5B6573` | `text-ink`, `text-ink-muted` | Primary / secondary text |
+| `--border` | `#E3E1DC` | `border-border` | Borders and dividers |
+| `--primary` | `#14324A` | `bg-primary` | Sidebar, primary buttons |
+| `--accent` / `--accent-soft` | `#1F6F5C` / `#E6F0EC` | `text-accent`, `bg-accent-soft` | Active states, links, focus |
+| `--strong` | `#1F7A5A` on `#DCEFE7` | `text-strong bg-strong-soft` | Strong Match |
+| `--possible` | `#8A6214` on `#F7ECD3` | `text-possible bg-possible-soft` | Possible Match |
+| `--ncq` | `#4A5563` on `#ECEEF1` | `text-ncq bg-ncq-soft` | Not Currently Qualified |
+| `--danger` | `#A8432A` on `#F6E9E4` | `text-danger bg-danger-soft` | Errors, failed runs |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+A few supporting tokens (`--surface-muted`, `--surface-sunken`, `--ink-subtle`, `--border-strong`, `--primary-hover`, `--overlay`, shadows and animation keyframes) follow the same pattern. **Dark mode** only needs a second set of variable values under a `[data-theme="dark"]` selector.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Type: Inter via `next/font`, tabular numbers on counts and tables; page title 24px, section 16px, body 14px, meta 12px. Radius: 8px cards and inputs, 6px badges. Table rows are 44px.
+
+## Swapping the mock repositories for the real API
+
+Components and pages only import from `lib/data/*` (reads) and `lib/actions/*` (writes). They never import `lib/mock`.
+
+1. **Replace each repository body.** Every function is already `async` and returns the final typed shape, for example `getProfiles({ page, pageSize, filters, sort }) → { rows, total, page, pageSize }`. Swap the `readDb(...)` / `writeDb(...)` call for a `fetch` to the API or a database query, and keep the signature. A sketch:
+
+   ```ts
+   // lib/data/profiles.ts
+   export async function getProfiles(query: ProfileQuery): Promise<Page<ProfileListItem>> {
+     const response = await fetch(`${API_URL}/profiles?${toSearchParams(query)}`, { cache: "no-store" });
+     return pageSchema(profileListItemSchema).parse(await response.json()); // validate with the existing zod schemas
+   }
+   ```
+
+2. **Move matching to the backend when ready.** `evaluateProfile` is pure, so the API can run the same logic (or a SQL equivalent) and return `CampaignResultRow`s. Until then, `lib/data/matching-service.ts` evaluates in memory and caches per criteria tree.
+3. **Remove the mock seam.** Delete `lib/mock/` and `lib/data/db.ts`. Change `lib/utils/clock.ts` to return `new Date()`; the mock world is pinned to a fixed instant so relative times stay deterministic.
+4. **Auth.** Replace `getCurrentUser()` in `lib/data/settings.ts` and the mocked buttons in `components/auth/sign-in-options.tsx` with the Zoho/Google OAuth session.
+
+Server actions already validate their input with the same zod schemas the forms use, so they need no changes.
+
+## Mock data
+
+Seeded with `@faker-js/faker`, so it's identical on every boot: 2,000 profiles (US/CAN contractors with services, clients, statuses and about 24% carrying data-issue flags such as `name@@company.com`), 6 campaigns across all four types, 4 search boxes, 3 email templates, 3 question sets, 2 drip sequences and 20 sync/matching runs. Edits made in the UI persist in memory until the server restarts.
+
+Out of scope by design: free-text / natural-language search, a sales dashboard, and actually sending email.

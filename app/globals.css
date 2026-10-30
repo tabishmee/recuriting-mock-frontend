@@ -1,26 +1,196 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. Every color in the app comes from here; components only use
+ * the Tailwind utilities mapped in @theme below (bg-surface, text-ink-muted…).
+ * To add dark mode later, redefine these variables under a [data-theme="dark"]
+ * selector — no component needs to change.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7f6f3;
+  --surface: #ffffff;
+  --surface-muted: #fbfaf8;
+  --surface-sunken: #f1efea;
+  --ink: #1c2430;
+  --ink-muted: #5b6573;
+  --ink-subtle: #737c88;
+  --border: #e3e1dc;
+  --border-strong: #cfccc5;
+
+  --primary: #14324a;
+  --primary-hover: #1b4160;
+  --primary-foreground: #ffffff;
+  --primary-ink-muted: #a9b8c6;
+  --primary-border: #23455f;
+
+  --accent: #1f6f5c;
+  --accent-hover: #195c4c;
+  --accent-foreground: #ffffff;
+  --accent-soft: #e6f0ec;
+
+  --strong: #1f7a5a;
+  --strong-soft: #dcefe7;
+  --possible: #8a6214;
+  --possible-soft: #f7ecd3;
+  --ncq: #4a5563;
+  --ncq-soft: #eceef1;
+  --danger: #a8432a;
+  --danger-soft: #f6e9e4;
+
+  --overlay: rgb(28 36 48 / 0.36);
+  --shadow-color: rgb(28 36 48 / 0.08);
 }
 
 @theme inline {
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-ink-muted: var(--primary-ink-muted);
+  --color-primary-border: var(--primary-border);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-strong: var(--strong);
+  --color-strong-soft: var(--strong-soft);
+  --color-possible: var(--possible);
+  --color-possible-soft: var(--possible-soft);
+  --color-ncq: var(--ncq);
+  --color-ncq-soft: var(--ncq-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --color-overlay: var(--overlay);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-card: 0 1px 2px 0 var(--shadow-color);
+  --shadow-pop: 0 8px 24px -6px var(--shadow-color), 0 2px 6px -2px var(--shadow-color);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-fade-out: fade-out 120ms ease-in;
+  --animate-pop-in: pop-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-pop-out: pop-out 120ms ease-in;
+  --animate-sheet-in: sheet-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sheet-out: sheet-out 180ms ease-in;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes pop-out {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(0.98); }
+  }
+  @keyframes sheet-in {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes sheet-out {
+    from { transform: translateX(0); }
+    to { transform: translateX(100%); }
+  }
+  @keyframes sheet-in-left {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes sheet-out-left {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+  }
+  @keyframes shimmer {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    /* Same as body so overscroll never flashes white. */
+    background: var(--background);
+  }
+
+  body {
+    background: var(--background);
+    color: var(--ink);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Content swaps (navigation, tab changes, skeleton → data) cross-fade through
+ * the React <ViewTransition update="page-swap"> in the platform layout.
+ * The old view leaves fast; the new one arrives a touch slower and rises 6px.
+ */
+::view-transition-group(.page-swap) {
+  animation-duration: 220ms;
+}
+::view-transition-old(.page-swap) {
+  animation: 110ms ease-in both vt-leave;
+}
+::view-transition-new(.page-swap) {
+  animation: 220ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both vt-arrive;
+}
+@keyframes vt-leave {
+  to { opacity: 0; }
+}
+@keyframes vt-arrive {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* Skeletons wait 150ms before showing, so fast loads never flash a placeholder. */
+.skeleton-enter {
+  opacity: 0;
+  animation: fade-in 200ms ease-out 150ms forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
