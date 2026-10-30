@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
 const STORAGE_KEY = "pg.sidebar.collapsed";
 const listeners = new Set<() => void>();
@@ -21,13 +21,31 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-type SidebarState = { collapsed: boolean; toggle: () => void };
+type SidebarState = {
+  collapsed: boolean;
+  toggle: () => void;
+  /** False until after the first paint, so a remembered state doesn't animate in on load. */
+  animate: boolean;
+};
 
 const SidebarContext = createContext<SidebarState | null>(null);
 
 /** Remembers the collapsed icon mode per browser. */
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const collapsed = useSyncExternalStore(subscribe, readCollapsed, () => false);
+  const [animate, setAnimate] = useState(false);
+
+  useEffect(() => {
+    // Two frames: the stored state is applied first, transitions switch on after.
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setAnimate(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
 
   const toggle = useCallback(() => {
     memoryCollapsed = !readCollapsed();
@@ -39,7 +57,7 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     listeners.forEach((listener) => listener());
   }, []);
 
-  return <SidebarContext value={{ collapsed, toggle }}>{children}</SidebarContext>;
+  return <SidebarContext value={{ collapsed, toggle, animate }}>{children}</SidebarContext>;
 }
 
 export function useSidebar(): SidebarState {
