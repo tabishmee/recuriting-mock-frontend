@@ -59,7 +59,7 @@ export function SearchBoxEditor({ boxId, defaultValues, usedBy, initialTest }: S
             <CardTitle>{boxId ? "Edit search box" : "New search box"}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <Field id="box-name" label="Name" error={errors.name?.message}>
                 {(aria) => <Input {...aria} placeholder="e.g. Roofing" {...form.register("name")} />}
               </Field>

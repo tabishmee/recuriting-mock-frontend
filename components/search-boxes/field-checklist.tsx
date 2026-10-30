@@ -19,7 +19,7 @@ export function FieldChecklist({ value, onChange, invalid, describedBy }: FieldC
     onChange(checked ? [...value, field] : value.filter((selected) => selected !== field));
 
   return (
-    <fieldset aria-describedby={describedBy} className="grid gap-2 sm:grid-cols-2">
+    <fieldset aria-describedby={describedBy} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       <legend className="sr-only">Fields to search</legend>
       {ENTRIES.map(([field, label]) => {
         const checked = value.includes(field);

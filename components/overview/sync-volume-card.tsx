@@ -19,7 +19,7 @@ export function SyncVolumeCard({ syncs }: { syncs: RunListItem[] }) {
         </div>
       </CardHeader>
       <CardContent>
-        <SimpleBarChart data={data} orientation="columns" valueLabel="Records updated" height={200} />
+        <SimpleBarChart data={data} orientation="columns" valueLabel="Records updated" height={260} />
       </CardContent>
     </Card>
   );

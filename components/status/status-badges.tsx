@@ -46,11 +46,13 @@ export function CampaignStatusBadge({ status }: { status: CampaignStatus }) {
 const RUN_TONE: Record<RunStatus, BadgeTone> = { succeeded: "strong", partial: "possible", failed: "danger" };
 const RUN_ICON = { succeeded: CheckCircle2, partial: Clock, failed: XCircle };
 
-export function RunStatusBadge({ status }: { status: RunStatus }) {
+const RUN_SHORT_LABEL: Record<RunStatus, string> = { succeeded: "Succeeded", partial: "With errors", failed: "Failed" };
+
+export function RunStatusBadge({ status, compact = false }: { status: RunStatus; compact?: boolean }) {
   const Icon = RUN_ICON[status];
   return (
-    <Badge tone={RUN_TONE[status]}>
-      <Icon aria-hidden /> {RUN_STATUSES[status]}
+    <Badge tone={RUN_TONE[status]} title={compact ? RUN_STATUSES[status] : undefined}>
+      <Icon aria-hidden /> {compact ? RUN_SHORT_LABEL[status] : RUN_STATUSES[status]}
     </Badge>
   );
 }

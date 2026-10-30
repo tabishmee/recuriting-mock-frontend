@@ -1,7 +1,9 @@
 "use client";
 
-import { ChevronDown, LogOut, Settings, UserRound } from "lucide-react";
+import { ChevronDown, KeyRound, LogOut, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
+import { useTransition } from "react";
+import { ACCOUNT_PATH } from "@/config/auth";
 import { ROLES } from "@/config/constants";
 import {
   DropdownMenu,
@@ -11,10 +13,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { logoutAction } from "@/lib/actions/auth";
 import type { User } from "@/lib/types";
 import { Avatar } from "./avatar";
 
 export function UserMenu({ user }: { user: Pick<User, "name" | "email" | "role"> }) {
+  const [signingOut, startSignOut] = useTransition();
+  const isAdmin = user.role === "admin";
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -38,20 +44,33 @@ export function UserMenu({ user }: { user: Pick<User, "name" | "email" | "role">
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/settings/users-roles">
-            <UserRound /> Users & roles
+          <Link href={ACCOUNT_PATH}>
+            <KeyRound /> Account &amp; password
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/settings/general">
-            <Settings /> Settings
-          </Link>
-        </DropdownMenuItem>
+        {isAdmin ? (
+          <>
+            <DropdownMenuItem asChild>
+              <Link href="/settings/users-roles">
+                <UserRound /> Users &amp; roles
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/settings/general">
+                <Settings /> Settings
+              </Link>
+            </DropdownMenuItem>
+          </>
+        ) : null}
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/login">
-            <LogOut /> Sign out
-          </Link>
+        <DropdownMenuItem
+          disabled={signingOut}
+          onSelect={(event) => {
+            event.preventDefault();
+            startSignOut(() => logoutAction());
+          }}
+        >
+          <LogOut /> {signingOut ? "Signing out…" : "Sign out"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

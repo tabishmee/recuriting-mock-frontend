@@ -33,7 +33,7 @@ export function SidebarContent({ collapsed, onNavigate, footer }: SidebarContent
           </span>
         </Link>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto py-4">
+      <div className="scrollbar-on-dark min-h-0 flex-1 overflow-y-auto py-4">
         <Suspense fallback={<SidebarNav pathname={null} collapsed={collapsed} onNavigate={onNavigate} />}>
           <ActiveSidebarNav collapsed={collapsed} onNavigate={onNavigate} />
         </Suspense>

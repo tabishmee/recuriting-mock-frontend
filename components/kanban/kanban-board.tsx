@@ -80,7 +80,7 @@ export function KanbanBoard<T>({ label, columns, getId, renderCard, renderMenuIt
   };
 
   return (
-    <div aria-label={label} className="grid auto-cols-[minmax(17rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
+    <div aria-label={label} className="stagger-children grid auto-cols-[minmax(17rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
       {board.map((column) => (
         <section
           key={column.id}
@@ -111,6 +111,7 @@ export function KanbanBoard<T>({ label, columns, getId, renderCard, renderMenuIt
             {column.items.map((item) => (
               <KanbanCard
                 key={getId(item)}
+                layoutKey={getId(item)}
                 dragData={`${column.id}:${getId(item)}`}
                 moveTargets={board.filter((target) => target.id !== column.id).map(({ id, title }) => ({ id, title }))}
                 onMove={(to) => move(item, column.id, to)}

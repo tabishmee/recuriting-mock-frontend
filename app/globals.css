@@ -79,13 +79,31 @@
   --shadow-card: 0 1px 2px 0 var(--shadow-color);
   --shadow-pop: 0 8px 24px -6px var(--shadow-color), 0 2px 6px -2px var(--shadow-color);
 
+  /*
+   * Motion tokens. Entrances use the "emphasized" curve (fast start, soft
+   * landing); exits are shorter and use "exit" so nothing makes people wait.
+   */
+  --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
   --animate-fade-in: fade-in 160ms ease-out;
   --animate-fade-out: fade-out 120ms ease-in;
   --animate-pop-in: pop-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-pop-out: pop-out 120ms ease-in;
-  --animate-sheet-in: sheet-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-sheet-out: sheet-out 180ms ease-in;
+  --animate-overlay-in: fade-in 220ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-overlay-out: fade-out 160ms cubic-bezier(0.4, 0, 1, 1);
+  --animate-dialog-in: dialog-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-dialog-out: dialog-out 150ms cubic-bezier(0.4, 0, 1, 1);
+  --animate-floating-in: floating-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-floating-out: floating-out 110ms cubic-bezier(0.4, 0, 1, 1);
+  --animate-sheet-in: sheet-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sheet-out: sheet-out 200ms cubic-bezier(0.4, 0, 1, 1);
+  --animate-drawer-in: sheet-in-left 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-drawer-out: sheet-out-left 200ms cubic-bezier(0.4, 0, 1, 1);
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-page-in: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-rise-in: rise-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
   @keyframes fade-in {
     from { opacity: 0; }
@@ -103,6 +121,27 @@
     from { opacity: 1; transform: scale(1); }
     to { opacity: 0; transform: scale(0.98); }
   }
+  @keyframes dialog-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes dialog-out {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: translateY(4px) scale(0.97); }
+  }
+  /* Menus and popovers: grow from their trigger, sliding in from the side they open on. */
+  @keyframes floating-in {
+    from { opacity: 0; transform: translate(var(--float-x, 0), var(--float-y, 0)) scale(0.96); }
+    to { opacity: 1; transform: translate(0, 0) scale(1); }
+  }
+  @keyframes floating-out {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(0.97); }
+  }
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
   @keyframes sheet-in {
     from { transform: translateX(100%); }
     to { transform: translateX(0); }
@@ -118,6 +157,10 @@
   @keyframes sheet-out-left {
     from { transform: translateX(0); }
     to { transform: translateX(-100%); }
+  }
+  @keyframes page-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
   }
   @keyframes shimmer {
     0%, 100% { opacity: 1; }
@@ -155,25 +198,74 @@
 }
 
 /*
- * Content swaps (navigation, tab changes, skeleton → data) cross-fade through
- * the React <ViewTransition update="page-swap"> in the platform layout.
- * The old view leaves fast; the new one arrives a touch slower and rises 6px.
+ * Scrollbars: thin, quiet and token-colored everywhere. A 10px track with a
+ * 3px transparent border leaves a 4px rounded thumb; no arrow buttons.
+ * Chromium and Safari use the ::-webkit-scrollbar rules; Firefox, which
+ * doesn't support them, gets the standard thin scrollbar instead.
  */
-::view-transition-group(.page-swap) {
-  animation-duration: 220ms;
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
 }
-::view-transition-old(.page-swap) {
-  animation: 110ms ease-in both vt-leave;
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
-::view-transition-new(.page-swap) {
-  animation: 220ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both vt-arrive;
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background-color: var(--border-strong);
+  background-clip: padding-box;
 }
-@keyframes vt-leave {
-  to { opacity: 0; }
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ink-subtle);
 }
-@keyframes vt-arrive {
-  from { opacity: 0; transform: translateY(6px); }
+::-webkit-scrollbar-button {
+  display: none;
 }
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+}
+
+/* On the navy sidebar the thumb needs a light tint to stay visible. */
+.scrollbar-on-dark::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--primary-ink-muted) 35%, transparent);
+}
+.scrollbar-on-dark::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--primary-ink-muted) 60%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .scrollbar-on-dark {
+    scrollbar-color: color-mix(in srgb, var(--primary-ink-muted) 35%, transparent) transparent;
+  }
+}
+
+/* Horizontal strips (tab bars) still scroll by swipe or wheel, without a visible bar. */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Side-aware offset for floating panels (Radix sets data-side). */
+[data-side="bottom"] { --float-y: -6px; }
+[data-side="top"] { --float-y: 6px; }
+[data-side="left"] { --float-x: 6px; }
+[data-side="right"] { --float-x: -6px; }
+
+/* Children rise in one after another: first impressions on cards, columns, lists. */
+.stagger-children > * {
+  animation: var(--animate-rise-in);
+}
+.stagger-children > *:nth-child(2) { animation-delay: 50ms; }
+.stagger-children > *:nth-child(3) { animation-delay: 100ms; }
+.stagger-children > *:nth-child(4) { animation-delay: 150ms; }
+.stagger-children > *:nth-child(5) { animation-delay: 200ms; }
+.stagger-children > *:nth-child(n + 6) { animation-delay: 250ms; }
 
 /* Skeletons wait 150ms before showing, so fast loads never flash a placeholder. */
 .skeleton-enter {
@@ -187,10 +279,5 @@
   *::after {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
-  }
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
   }
 }

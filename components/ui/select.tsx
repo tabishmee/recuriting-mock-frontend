@@ -54,7 +54,7 @@ export function Select({
         <SelectPrimitive.Content
           position="popper"
           sideOffset={6}
-          className="z-50 max-h-[min(var(--radix-select-content-available-height),22rem)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-border bg-surface shadow-pop data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in"
+          className="z-50 max-h-[min(var(--radix-select-content-available-height),22rem)] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-border bg-surface shadow-pop origin-(--radix-select-content-transform-origin) data-[state=closed]:animate-floating-out data-[state=open]:animate-floating-in"
         >
           <SelectPrimitive.Viewport className="p-1">
             {options?.map((option) => <SelectItem key={option.value} option={option} />)}

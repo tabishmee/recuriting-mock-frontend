@@ -21,7 +21,7 @@ export function ReviewStep({ data, onEditStep }: { data: WizardData; onEditStep:
     items.find((item) => item.id === id)?.name ?? "Not chosen";
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex flex-col gap-6">
         <Card className="p-5">
           <div className="mb-2 flex items-center justify-between">
@@ -36,7 +36,7 @@ export function ReviewStep({ data, onEditStep }: { data: WizardData; onEditStep:
             {values.strongThreshold !== null ? " (custom for this campaign)" : ""}.
           </p>
         </Card>
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <DetailSection
             title="Details"
             icon={CalendarRange}

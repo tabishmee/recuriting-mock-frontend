@@ -6,7 +6,9 @@ vi.mock("next/server", () => ({ connection: async () => undefined }));
 const { getProfiles } = await import("./profiles");
 const { getCampaign, listCampaigns, saveCampaign, setResultOverride, updateCampaignStatus } = await import("./campaigns");
 const { estimateCriteria, getCampaignBoard, getCampaignResults } = await import("./campaign-results");
-const { getFilterableFields, setFieldFilterable } = await import("./settings");
+const { getFilterableFields, inviteUser, setFieldFilterable } = await import("./settings");
+const { authenticate, changePassword, getCredentialState, issueTemporaryPassword } = await import("./auth");
+const { DEFAULT_ADMIN } = await import("@/config/auth");
 
 const noFilters = { state: [], profileStatus: [], initialClient: [], services: [], dataIssues: [] };
 
@@ -96,5 +98,31 @@ describe("field library", () => {
     const keys = (await getFilterableFields()).map((field) => field.key);
     expect(keys).not.toContain("website");
     await setFieldFilterable("website", true);
+  });
+});
+
+describe("credentials", () => {
+  it("signs in the default admin from config and flags the default password", async () => {
+    const result = await authenticate(DEFAULT_ADMIN.email.toUpperCase(), DEFAULT_ADMIN.password);
+    expect(result?.user.id).toBe(DEFAULT_ADMIN.id);
+    expect(result?.credential.usesDefaultPassword).toBe(true);
+    expect(await authenticate(DEFAULT_ADMIN.email, "wrong-password")).toBeNull();
+  });
+
+  it("gives an invited user a temporary password that must be changed", async () => {
+    const user = await inviteUser({ name: "Casey Lin", email: "casey.lin@example.com", role: "recruiter" });
+    if (typeof user === "string") throw new Error(user);
+    expect(await authenticate(user.email, "anything")).toBeNull();
+
+    const temporary = await issueTemporaryPassword(user.id);
+    const first = await authenticate(user.email, temporary);
+    expect(first?.credential.mustChange).toBe(true);
+    expect(first?.user.status).toBe("active");
+
+    expect(await changePassword(user.id, "not-it", "NewPassw0rd")).toMatch(/incorrect/);
+    expect(await changePassword(user.id, temporary, "NewPassw0rd")).toBeNull();
+    expect(await getCredentialState(user.id)).toEqual({ mustChange: false, usesDefaultPassword: false });
+    expect(await authenticate(user.email, temporary)).toBeNull();
+    expect((await authenticate(user.email, "NewPassw0rd"))?.user.id).toBe(user.id);
   });
 });

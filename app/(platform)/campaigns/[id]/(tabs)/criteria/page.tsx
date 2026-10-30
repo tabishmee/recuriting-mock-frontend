@@ -27,7 +27,7 @@ export default async function CampaignCriteriaPage({ params }: PageProps<"/campa
   const required = rules.filter((rule) => rule.importance === "required").length;
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <Card>
         <CardHeader>
           <div>

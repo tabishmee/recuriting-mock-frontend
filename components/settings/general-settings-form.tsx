@@ -38,7 +38,7 @@ export function GeneralSettingsForm({ defaultValues }: { defaultValues: GeneralS
             <CardDescription>Applies to every campaign the next time results load.</CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="grid gap-5 md:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Field
             id="strongMatchThreshold"
             label="Strong Match threshold"
@@ -104,7 +104,7 @@ export function GeneralSettingsForm({ defaultValues }: { defaultValues: GeneralS
             <CardDescription>Used once email sending ships. Use a dedicated campaign address.</CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="grid gap-5 md:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <Field id="senderName" label="Sender name" error={errors.senderName?.message}>
             {(aria) => <Input {...aria} {...form.register("senderName")} />}
           </Field>

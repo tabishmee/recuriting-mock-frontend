@@ -55,14 +55,14 @@ export function TemplateEditor({ templateId, defaultValues }: TemplateEditorProp
   });
 
   return (
-    <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
       <Card>
         <form onSubmit={submit} noValidate>
           <CardHeader>
             <CardTitle>{templateId ? "Edit template" : "New template"}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <Field id="tpl-name" label="Template name" error={errors.name?.message}>
                 {(aria) => <Input {...aria} {...form.register("name")} />}
               </Field>

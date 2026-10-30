@@ -1,4 +1,3 @@
-import { CURRENT_USER_ID } from "@/lib/mock/fixtures";
 import { createMockId } from "@/lib/mock/store";
 import type { FieldDefinition, GeneralSettings, InviteUserValues, Role, User } from "@/lib/types";
 import { readDb, writeDb } from "./db";
@@ -11,15 +10,6 @@ export async function updateGeneralSettings(values: GeneralSettings): Promise<Ge
   return writeDb((db) => {
     db.settings = { ...values };
     return db.settings;
-  });
-}
-
-/** The signed-in user. Mocked until Zoho/Google sign-in is wired up. */
-export async function getCurrentUser(): Promise<User> {
-  return readDb((db) => {
-    const user = db.users.find((candidate) => candidate.id === CURRENT_USER_ID);
-    if (!user) throw new Error("Current user is missing from the user list.");
-    return user;
   });
 }
 

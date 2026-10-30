@@ -21,7 +21,7 @@ export function MobileNav() {
         <DialogPrimitive.Overlay className={overlayClassName} />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 left-0 z-50 w-64 outline-none data-[state=closed]:animate-[sheet-out-left_180ms_ease-in] data-[state=open]:animate-[sheet-in-left_240ms_cubic-bezier(0.16,1,0.3,1)]"
+          className="fixed inset-y-0 left-0 z-50 w-64 outline-none data-[state=closed]:animate-drawer-out data-[state=open]:animate-drawer-in"
         >
           <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
           <SidebarContent

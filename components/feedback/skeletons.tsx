@@ -77,7 +77,7 @@ export function SplitPageSkeleton() {
   return (
     <div role="status" aria-label="Loading" className="skeleton-enter">
       <HeaderSkeleton />
-      <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[18rem_1fr]">
         <PanelSkeleton lines={6} />
         <PanelSkeleton lines={10} />
       </div>
@@ -89,8 +89,8 @@ export function DetailPageSkeleton() {
   return (
     <div role="status" aria-label="Loading" className="skeleton-enter">
       <HeaderSkeleton />
-      <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
-        <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_20rem]">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {Array.from({ length: 4 }, (_, index) => (
             <PanelSkeleton key={index} lines={4} />
           ))}

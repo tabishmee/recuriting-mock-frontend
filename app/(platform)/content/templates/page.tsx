@@ -26,7 +26,7 @@ export default async function TemplatesPage({ searchParams }: PageProps<"/conten
     : EMPTY_TEMPLATE;
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <MasterList
         label="Email templates"
         selectedId={selected?.id ?? null}

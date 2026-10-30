@@ -36,7 +36,7 @@ export default async function CampaignContentPage({ params }: PageProps<"/campai
       <p className="flex items-center gap-2 rounded-lg border border-possible/30 bg-possible-soft px-4 py-3 text-sm text-possible">
         <Info aria-hidden className="size-4 shrink-0" /> Email sending is coming in a later phase. This is what will be sent.
       </p>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
             <div>

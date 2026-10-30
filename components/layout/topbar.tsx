@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCurrentUser } from "@/lib/data/settings";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import { Breadcrumbs } from "./breadcrumbs";
 import { LastSyncIndicator } from "./last-sync-indicator";
 import { MobileNav } from "./mobile-nav";

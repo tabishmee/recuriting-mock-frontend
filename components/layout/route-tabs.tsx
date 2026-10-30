@@ -27,7 +27,7 @@ export function TabsBar({ tabs, activeHref, label }: TabsBarProps) {
 
   return (
     <nav aria-label={label} className="mb-6 border-b border-border">
-      <ul className="-mb-px flex gap-6 overflow-x-auto">
+      <ul className="scrollbar-none -mb-px flex gap-6 overflow-x-auto">
         {tabs.map((tab) => {
           const active = tab.href === shownHref;
           return (

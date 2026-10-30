@@ -14,7 +14,7 @@ type OverviewStatsProps = {
 
 export function OverviewStats({ totalProfiles, flaggedProfiles, activeCampaigns, latestSync }: OverviewStatsProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="stagger-children grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard
         label="Total profiles"
         value={formatNumber(totalProfiles)}

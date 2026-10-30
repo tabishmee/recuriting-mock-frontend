@@ -52,7 +52,7 @@ export function QuestionCard({ index, count, question, earlier, onMove, onRemove
         </button>
         <span className="mt-2 text-xs font-semibold text-ink-muted tabular-nums">Q{index + 1}</span>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_12rem]">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_12rem]">
             <div>
               <Input aria-label={`Question ${index + 1}`} aria-invalid={errors?.prompt ? true : undefined} placeholder="Write the question" {...register(`${name}.prompt`)} />
               {errors?.prompt ? <p role="alert" className="mt-1 text-xs font-medium text-danger">{errors.prompt.message}</p> : null}

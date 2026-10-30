@@ -1,4 +1,6 @@
+import { DEFAULT_ADMIN } from "@/config/auth";
 import { FIELD_LIBRARY } from "@/config/field-library";
+import { hashPasswordSync } from "@/lib/auth/password";
 import type {
   Campaign,
   CriteriaTemplate,
@@ -19,6 +21,15 @@ import { GENERAL_SETTINGS, SEARCH_BOXES, USERS } from "./fixtures";
 import { generateProfiles } from "./profiles";
 import { generateRuns } from "./runs";
 
+/** Password hash and flags for one user. Never sent to the browser. */
+export type Credential = {
+  hash: string;
+  /** Temporary password: the user must choose a new one after signing in. */
+  mustChange: boolean;
+  /** Still using the default admin password from config/auth.ts. */
+  usesDefaultPassword: boolean;
+};
+
 /** In-memory stand-in for the PostgreSQL database. */
 export type MockDatabase = {
   profiles: Profile[];
@@ -33,6 +44,8 @@ export type MockDatabase = {
   /** Manual status overrides, keyed by campaign id then profile id. */
   resultOverrides: Record<string, Record<string, ResultOverride>>;
   users: User[];
+  /** Keyed by user id. Users without an entry can't sign in yet. */
+  credentials: Record<string, Credential>;
   settings: GeneralSettings;
   fields: FieldDefinition[];
 };
@@ -50,7 +63,13 @@ function createDatabase(): MockDatabase {
     dripSequences: structuredClone(DRIP_SEQUENCES),
     runs: generateRuns(profiles),
     resultOverrides: {},
-    users: structuredClone(USERS),
+    users: [
+      { id: DEFAULT_ADMIN.id, name: DEFAULT_ADMIN.name, email: DEFAULT_ADMIN.email, role: "admin", status: "active", lastActiveAt: null },
+      ...structuredClone(USERS),
+    ],
+    credentials: {
+      [DEFAULT_ADMIN.id]: { hash: hashPasswordSync(DEFAULT_ADMIN.password), mustChange: false, usesDefaultPassword: true },
+    },
     settings: { ...GENERAL_SETTINGS },
     fields: structuredClone(FIELD_LIBRARY),
   };

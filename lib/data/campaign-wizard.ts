@@ -4,7 +4,8 @@ import { now } from "@/lib/utils/clock";
 import { listCriteriaTemplates } from "./campaigns";
 import { getContentOptions } from "./content";
 import { listSearchBoxes } from "./search-boxes";
-import { getCurrentUser, getFilterableFields, getGeneralSettings, listUsers } from "./settings";
+import { getCurrentUser } from "@/lib/auth/current-user";
+import { getFilterableFields, getGeneralSettings, listUsers } from "./settings";
 
 /** Everything the campaign wizard needs, loaded in parallel. */
 export async function getWizardData() {

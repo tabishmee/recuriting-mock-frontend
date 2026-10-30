@@ -41,7 +41,7 @@ export default async function ProfileDetailPage({ params }: PageProps<"/profiles
           </Button>
         }
       />
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <ProfileSections profile={profile} />
         <aside className="flex flex-col gap-6" aria-label="Profile status">
           <DataQualityCard issues={profile.dataIssues} />

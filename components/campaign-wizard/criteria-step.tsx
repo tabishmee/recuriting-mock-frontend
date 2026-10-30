@@ -18,7 +18,7 @@ export function CriteriaStep({ fields, searchBoxes, criteriaTemplates, threshold
   const effectiveThreshold = customThreshold ?? threshold;
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">
         <Controller
           control={control}

@@ -22,7 +22,7 @@ export function Tooltip({ content, side = "top", disabled = false, children }: T
         <TooltipPrimitive.Content
           side={side}
           sideOffset={6}
-          className="z-50 max-w-xs rounded-md bg-ink px-2 py-1 text-xs text-surface shadow-pop data-[state=closed]:animate-fade-out data-[state=delayed-open]:animate-fade-in"
+          className="z-50 max-w-xs rounded-md bg-ink px-2 py-1 text-xs text-surface shadow-pop origin-(--radix-tooltip-content-transform-origin) data-[state=closed]:animate-floating-out data-[state=delayed-open]:animate-floating-in data-[state=instant-open]:animate-floating-in"
         >
           {content}
         </TooltipPrimitive.Content>

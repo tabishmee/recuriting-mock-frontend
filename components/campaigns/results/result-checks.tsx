@@ -15,7 +15,7 @@ export function ResultChecks({ row }: { row: CampaignResultRow }) {
   return (
     <div className="px-5 py-4 pl-14">
       <p className="mb-2 text-xs font-medium text-ink-muted">How {row.company} scored on each criterion</p>
-      <ul className="grid gap-1.5 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
         {row.checks.map((check) => {
           const outcome = OUTCOME[check.outcome];
           const Icon = outcome.icon;

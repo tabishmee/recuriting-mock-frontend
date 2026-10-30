@@ -38,14 +38,16 @@ export function RecentCampaignsCard({ campaigns }: { campaigns: CampaignListItem
             <li key={campaign.id}>
               <Link
                 href={`/campaigns/${campaign.id}/results`}
-                className="grid items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-surface-muted sm:grid-cols-[minmax(0,1fr)_14rem] sm:gap-6"
+                className="grid grid-cols-1 items-center gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-surface-muted sm:grid-cols-[minmax(0,1fr)_14rem] sm:gap-6"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-medium text-ink">{campaign.name}</p>
-                    <CampaignStatusBadge status={campaign.status} />
+                  <div className="flex min-w-0 items-center gap-2">
+                    <p className="min-w-0 truncate text-sm font-medium text-ink">{campaign.name}</p>
+                    <span className="shrink-0">
+                      <CampaignStatusBadge status={campaign.status} />
+                    </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-ink-muted">
+                  <p className="mt-0.5 truncate text-xs text-ink-muted">
                     {CAMPAIGN_TYPES[campaign.type].label} · {campaign.ownerName} · updated{" "}
                     {formatRelative(campaign.lastRunAt ?? campaign.createdAt)}
                   </p>

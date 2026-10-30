@@ -59,7 +59,7 @@ export function QuestionSetEditor({ setId, defaultValues }: QuestionSetEditorPro
             <CardTitle>{setId ? "Edit question set" : "New question set"}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <Field id="qs-name" label="Name" error={errors.name?.message}>
                 {(aria) => <Input {...aria} {...form.register("name")} />}
               </Field>

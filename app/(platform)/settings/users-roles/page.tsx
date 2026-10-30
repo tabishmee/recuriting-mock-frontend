@@ -2,28 +2,46 @@ import type { Metadata } from "next";
 import { ROLE_DESCRIPTIONS, ROLES } from "@/config/constants";
 import { Avatar } from "@/components/layout/avatar";
 import { InviteUserDialog } from "@/components/settings/invite-user-dialog";
+import { ResetPasswordButton } from "@/components/settings/reset-password-button";
 import { UserRoleSelect } from "@/components/settings/user-role-select";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { getCurrentUser } from "@/lib/auth/current-user";
+import { listCredentialStates, type CredentialState } from "@/lib/data/auth";
 import { listUsers } from "@/lib/data/settings";
+import type { User } from "@/lib/types";
 import { keysOf } from "@/lib/utils/enum";
 import { formatRelative } from "@/lib/utils/format";
 
 export const metadata: Metadata = { title: "Users & Roles" };
 
+function AccessBadge({ user, credential }: { user: User; credential: CredentialState | undefined }) {
+  const [tone, label]: [BadgeTone, string] = !credential
+    ? ["neutral", "No password yet"]
+    : credential.mustChange
+      ? ["possible", "Temporary password"]
+      : user.status === "active"
+        ? ["strong", "Active"]
+        : ["possible", "Invited"];
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
 export default async function UsersRolesPage() {
-  const users = await listUsers();
+  const [users, credentials, me] = await Promise.all([listUsers(), listCredentialStates(), getCurrentUser()]);
+  const isAdmin = me.role === "admin";
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
       <Card className="overflow-hidden">
         <CardHeader>
           <div>
             <CardTitle>Team</CardTitle>
-            <CardDescription>{users.length} people can access the campaign platform.</CardDescription>
+            <CardDescription>
+              {users.length} people on the team. Invite someone to create their account and a temporary password.
+            </CardDescription>
           </div>
-          <InviteUserDialog />
+          {isAdmin ? <InviteUserDialog /> : null}
         </CardHeader>
         <Table aria-label="Team members">
           <TableHeader>
@@ -32,6 +50,7 @@ export default async function UsersRolesPage() {
               <TableHead>Role</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Last active</TableHead>
+              {isAdmin ? <TableHead className="text-right">Sign-in</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -41,7 +60,10 @@ export default async function UsersRolesPage() {
                   <span className="flex items-center gap-3 py-1.5">
                     <Avatar name={user.name} />
                     <span className="min-w-0">
-                      <span className="block font-medium text-ink">{user.name}</span>
+                      <span className="block font-medium text-ink">
+                        {user.name}
+                        {user.id === me.id ? <span className="ml-1.5 text-xs font-normal text-ink-muted">(you)</span> : null}
+                      </span>
                       <span className="block truncate text-xs text-ink-muted">{user.email}</span>
                     </span>
                   </span>
@@ -50,11 +72,18 @@ export default async function UsersRolesPage() {
                   <UserRoleSelect userId={user.id} userName={user.name} role={user.role} />
                 </TableCell>
                 <TableCell>
-                  <Badge tone={user.status === "active" ? "strong" : "possible"}>
-                    {user.status === "active" ? "Active" : "Invited"}
-                  </Badge>
+                  <AccessBadge user={user} credential={credentials[user.id]} />
                 </TableCell>
                 <TableCell className="text-ink-muted">{formatRelative(user.lastActiveAt)}</TableCell>
+                {isAdmin ? (
+                  <TableCell className="text-right">
+                    {user.id === me.id ? (
+                      <span className="text-xs text-ink-muted">Change it in Account</span>
+                    ) : (
+                      <ResetPasswordButton userId={user.id} userName={user.name} />
+                    )}
+                  </TableCell>
+                ) : null}
               </TableRow>
             ))}
           </TableBody>

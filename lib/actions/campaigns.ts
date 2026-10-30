@@ -9,7 +9,7 @@ import {
   setResultOverride,
   updateCampaignStatus,
 } from "@/lib/data/campaigns";
-import { getCurrentUser } from "@/lib/data/settings";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import type { MatchSummary } from "@/lib/matching/types";
 import { saveCampaignSchema, setResultOverrideSchema, updateCampaignStatusSchema } from "@/lib/schemas/campaign";
 import { criteriaSchema, saveCriteriaTemplateSchema } from "@/lib/schemas/criteria";

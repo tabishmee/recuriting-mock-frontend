@@ -45,9 +45,6 @@ export const USERS: User[] = [
   { id: "u-lee", name: "Lee Park", email: "lee.park@example.com", role: "viewer", status: "invited", lastActiveAt: null },
 ];
 
-/** The signed-in user in the mocked session. */
-export const CURRENT_USER_ID = "u-ava";
-
 export const GENERAL_SETTINGS: GeneralSettings = {
   strongMatchThreshold: DEFAULT_STRONG_THRESHOLD,
   defaultCampaignType: "recruiting",

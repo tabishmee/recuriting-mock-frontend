@@ -50,7 +50,7 @@ export function DripSequenceEditor({ sequenceId, defaultValues, templates }: Dri
   });
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
       <Card>
         <form onSubmit={submit} noValidate>
           <CardHeader>

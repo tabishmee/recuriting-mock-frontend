@@ -35,7 +35,7 @@ export function CriteriaRule({ rule, canRemove }: { rule: Rule; canRemove: boole
         issue ? "border-danger/60" : "border-border hover:border-border-strong",
       )}
     >
-      <div className="grid gap-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1.4fr)]">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1.4fr)]">
         <SourcePicker
           source={rule.source}
           invalid={Boolean(issue) && !operators.length}

@@ -17,7 +17,7 @@ export default async function DripTimingPage({ searchParams }: PageProps<"/conte
     : { name: "", steps: [{ id: "step-invite", label: "Invite", delayDays: 0, templateId: templates[0]?.id ?? "" }] };
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <MasterList
         label="Drip sequences"
         selectedId={selected?.id ?? null}

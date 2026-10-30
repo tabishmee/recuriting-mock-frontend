@@ -1,5 +1,6 @@
-import { ViewTransition, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { DefaultPasswordBanner } from "@/components/layout/default-password-banner";
 import { SidebarProvider } from "@/components/layout/sidebar-context";
 import { Topbar } from "@/components/layout/topbar";
 
@@ -9,8 +10,8 @@ import { Topbar } from "@/components/layout/topbar";
  * never move. Vertical padding lives on the inner wrapper, not on <main>, so
  * sticky footers sit flush with the bottom edge.
  *
- * The ViewTransition cross-fades the content area whenever a navigation or a
- * Suspense reveal replaces it (see the `.page-swap` rules in globals.css).
+ * Page entrances are a CSS fade in template.tsx. It never delays new content,
+ * unlike a view transition, which holds updates until its animation ends.
  */
 export default function PlatformLayout({ children }: { children: ReactNode }) {
   return (
@@ -25,11 +26,12 @@ export default function PlatformLayout({ children }: { children: ReactNode }) {
         <AppSidebar />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <Topbar />
+          <Suspense fallback={null}>
+            <DefaultPasswordBanner />
+          </Suspense>
           <main id="main-content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto px-4 outline-none sm:px-6 lg:px-8">
             <div className="mx-auto w-full max-w-[1440px] py-5 sm:py-6 lg:py-8">
-              <ViewTransition update="page-swap" default="none">
-                <div>{children}</div>
-              </ViewTransition>
+              {children}
             </div>
           </main>
         </div>

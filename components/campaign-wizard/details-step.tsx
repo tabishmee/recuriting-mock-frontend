@@ -16,7 +16,7 @@ export function DetailsStep({ owners, threshold }: Pick<WizardData, "owners" | "
   const customThreshold = useWatch({ control, name: "strongThreshold" });
 
   return (
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <Field id="name" label="Campaign name" error={errors.name?.message} className="md:col-span-2">
         {(aria) => <Input {...aria} placeholder="e.g. Texas Region Roofing Recruitment" {...register("name")} />}
       </Field>

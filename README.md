@@ -91,9 +91,19 @@ Components and pages only import from `lib/data/*` (reads) and `lib/actions/*` (
 
 2. **Move matching to the backend when ready.** `evaluateProfile` is pure, so the API can run the same logic (or a SQL equivalent) and return `CampaignResultRow`s. Until then, `lib/data/matching-service.ts` evaluates in memory and caches per criteria tree.
 3. **Remove the mock seam.** Delete `lib/mock/` and `lib/data/db.ts`. Change `lib/utils/clock.ts` to return `new Date()`; the mock world is pinned to a fixed instant so relative times stay deterministic.
-4. **Auth.** Replace `getCurrentUser()` in `lib/data/settings.ts` and the mocked buttons in `components/auth/sign-in-options.tsx` with the Zoho/Google OAuth session.
+4. **Auth.** Move the `credentials` map into a `user_credentials` table (password hash, `must_change`, `uses_default_password`). `lib/data/auth.ts` is the only file that reads it.
 
 Server actions already validate their input with the same zod schemas the forms use, so they need no changes.
+
+## Sign-in
+
+Email and password, no third-party sign-in.
+
+- **First admin:** `config/auth.ts` defines the default administrator (`admin@example.com` / `RES@admin`). Sign in with it, then change the password from **Account** (user menu → Account & password). A red banner shows on every page until you do. Before going live, move this password out of source control.
+- **Inviting people:** Settings → Users & Roles → **Invite user** creates the account and shows a one-time temporary password to share. On first sign-in the person must choose their own password before they can open any other page. Admins can **Reset password** for anyone else the same way.
+- **Passwords** are hashed with scrypt (`lib/auth/password.ts`); new ones need 8+ characters with upper and lower case letters and a number. Five failed attempts lock an email for 15 minutes.
+- **Sessions** are HTTP-only cookies signed with HMAC-SHA-256 (`lib/auth/session-token.ts`), valid for 12 hours. `proxy.ts` redirects signed-out visitors to `/login` (API calls get 401); server actions re-check the user, and admin-only actions check the role.
+- **Set `AUTH_SECRET`** in every deployed environment (Vercel, VPS), e.g. `openssl rand -base64 32`. Without it a development secret is used and a warning is logged.
 
 ## Mock data
 

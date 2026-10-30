@@ -19,19 +19,29 @@ export function RecentRunsCard({ runs }: { runs: RunListItem[] }) {
         {runs.map((run) => {
           const Icon = run.type === "sync" ? RefreshCw : GitCompareArrows;
           return (
-            <li key={run.id} className="flex items-center gap-3 px-5 py-3">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-sunken text-ink-muted">
-                <Icon aria-hidden className="size-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-ink">
-                  {run.type === "sync" ? "Zoho sync" : (run.campaignName ?? "Matching run")}
-                </p>
-                <p className="text-xs text-ink-muted tabular-nums">
-                  {formatRelative(run.startedAt)} · {formatDuration(run.durationMs)} · {formatNumber(run.processed)} records
-                </p>
-              </div>
-              <RunStatusBadge status={run.status} />
+            <li key={run.id}>
+              <Link
+                href={`/sync-logs?run=${run.id}`}
+                className="flex items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-surface-muted"
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-sunken text-ink-muted">
+                  <Icon aria-hidden className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-sm font-medium text-ink">
+                      {run.type === "sync" ? "Zoho sync" : "Matching run"}
+                    </p>
+                    <RunStatusBadge status={run.status} compact />
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-ink-muted tabular-nums">
+                    {formatRelative(run.startedAt)} ·{" "}
+                    {run.type === "sync"
+                      ? `${formatDuration(run.durationMs)} · ${formatNumber(run.updated)} updated`
+                      : (run.campaignName ?? formatDuration(run.durationMs))}
+                  </p>
+                </div>
+              </Link>
             </li>
           );
         })}

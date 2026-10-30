@@ -44,11 +44,11 @@ export default async function OverviewPage() {
           activeCampaigns={activeCampaigns}
           latestSync={latestSync}
         />
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <RecentCampaignsCard campaigns={campaigns} />
           <RecentRunsCard runs={runs} />
         </div>
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <SyncVolumeCard syncs={syncs} />
           <DataIssuesCard byIssue={stats.byIssue} />
         </div>

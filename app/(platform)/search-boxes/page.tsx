@@ -36,7 +36,7 @@ export default async function SearchBoxesPage({ searchParams }: PageProps<"/sear
           </Button>
         }
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <MasterList
           label="Search boxes"
           selectedId={selected?.id ?? null}

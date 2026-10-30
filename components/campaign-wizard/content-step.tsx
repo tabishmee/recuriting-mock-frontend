@@ -27,7 +27,7 @@ export function ContentStep({ content }: Pick<WizardData, "content">) {
         <Info aria-hidden className="size-4 shrink-0" />
         Email sending is coming in a later phase. These choices are saved with the campaign.
       </p>
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card className="flex flex-col gap-3 p-4">
           <Field id="templateId" label="Email template" error={errors.templateId?.message}>
             {(aria) => (

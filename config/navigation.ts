@@ -57,6 +57,7 @@ export const SEGMENT_LABELS: Record<string, string> = {
   general: "General",
   "users-roles": "Users & Roles",
   fields: "Field Library",
+  account: "Account",
 };
 
 export const CONTENT_TABS = [
