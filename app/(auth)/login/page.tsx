@@ -12,11 +12,9 @@ export default function LoginPage() {
             aria-hidden
             className="grid size-9 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-foreground"
           >
-            PG
+            RE
           </span>
-          <span className="text-base font-semibold tracking-tight text-ink">
-            ProfileGorilla <span className="font-normal text-ink-muted">· Campaigns</span>
-          </span>
+          <span className="text-base font-semibold tracking-tight text-ink">Recruiting Engagement System</span>
         </div>
         <div className="rounded-lg border border-border bg-surface p-6 shadow-card">
           <h1 className="text-xl font-semibold text-ink">Sign in</h1>

@@ -25,10 +25,11 @@ export function SidebarContent({ collapsed, onNavigate, footer }: SidebarContent
             aria-hidden
             className="grid size-7 shrink-0 place-items-center rounded-md bg-accent text-xs font-bold text-accent-foreground"
           >
-            PG
+            RE
           </span>
-          <span className={cn("truncate text-sm font-semibold tracking-tight", collapsed && "sr-only")}>
-            ProfileGorilla <span className="font-normal text-primary-ink-muted">· Campaigns</span>
+          <span className={cn("min-w-0 leading-tight", collapsed && "sr-only")}>
+            <span className="block truncate text-sm font-semibold tracking-tight">Recruiting Engagement</span>
+            <span className="block truncate text-xs text-primary-ink-muted">System</span>
           </span>
         </Link>
       </div>

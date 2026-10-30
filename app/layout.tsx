@@ -10,8 +10,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "ProfileGorilla · Campaigns",
-    template: "%s · ProfileGorilla Campaigns",
+    default: "Recruiting Engagement System",
+    template: "%s · Recruiting Engagement System",
   },
   description: "Internal campaign platform for matching contractor profiles.",
 };

@@ -1,4 +1,4 @@
-# ProfileGorilla · Campaigns (frontend)
+# Recruiting Engagement System (frontend)
 
 The internal campaign platform. Admins build structured campaigns (criteria with Required/Preferred rules, nested AND/OR groups and Gorilla Search-style search boxes) that sort synced contractor profiles into **Strong Match**, **Possible Match** and **Not Currently Qualified**.
 
