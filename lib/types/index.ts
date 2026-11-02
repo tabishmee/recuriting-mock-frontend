@@ -10,6 +10,8 @@ import type {
   campaignStatusSchema,
   campaignTypeSchema,
   matchStatusSchema,
+  recruitedExclusionModeSchema,
+  recruitedExclusionSchema,
   resultOverrideSchema,
 } from "@/lib/schemas/campaign";
 import type {
@@ -22,11 +24,11 @@ import type {
   questionSetSchema,
 } from "@/lib/schemas/content";
 import type {
-  criteriaTemplateSchema,
   importanceSchema,
   ruleSourceSchema,
   ruleValueSchema,
 } from "@/lib/schemas/criteria";
+import type { filterPresetFormSchema, filterPresetSchema } from "@/lib/schemas/filter-preset";
 import type { fieldDefinitionSchema, fieldTypeSchema } from "@/lib/schemas/field";
 import type {
   clientSchema,
@@ -57,7 +59,8 @@ export type FieldValue = string | number | boolean | string[] | null;
 export type Importance = z.infer<typeof importanceSchema>;
 export type RuleValue = z.infer<typeof ruleValueSchema>;
 export type RuleSource = z.infer<typeof ruleSourceSchema>;
-export type CriteriaTemplate = z.infer<typeof criteriaTemplateSchema>;
+export type FilterPreset = z.infer<typeof filterPresetSchema>;
+export type FilterPresetFormValues = z.infer<typeof filterPresetFormSchema>;
 
 // Campaigns
 export type Campaign = z.infer<typeof campaignSchema>;
@@ -67,6 +70,8 @@ export type CampaignFilters = z.infer<typeof campaignFiltersSchema>;
 export type CampaignFormValues = z.infer<typeof campaignFormSchema>;
 export type MatchStatus = z.infer<typeof matchStatusSchema>;
 export type ResultOverride = z.infer<typeof resultOverrideSchema>;
+export type RecruitedExclusion = z.infer<typeof recruitedExclusionSchema>;
+export type RecruitedExclusionMode = z.infer<typeof recruitedExclusionModeSchema>;
 
 // Search boxes
 export type SearchBox = z.infer<typeof searchBoxSchema>;

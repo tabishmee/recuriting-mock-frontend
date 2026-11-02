@@ -3,16 +3,18 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SEGMENT_LABELS } from "@/config/navigation";
+import { SCOPED_SEGMENT_LABELS, SEGMENT_LABELS } from "@/config/navigation";
 
 /** Labels for dynamic segments, keyed by the parent segment. */
 const DYNAMIC_LABELS: Record<string, (segment: string) => string> = {
   profiles: (id) => id,
   campaigns: () => "Campaign",
+  "filter-presets": () => "Preset",
 };
 
 function labelFor(segment: string, parent: string | undefined): string {
-  return SEGMENT_LABELS[segment] ?? (parent && DYNAMIC_LABELS[parent]?.(segment)) ?? segment;
+  const scoped = parent ? SCOPED_SEGMENT_LABELS[parent]?.[segment] : undefined;
+  return scoped ?? SEGMENT_LABELS[segment] ?? (parent && DYNAMIC_LABELS[parent]?.(segment)) ?? segment;
 }
 
 export function Breadcrumbs() {

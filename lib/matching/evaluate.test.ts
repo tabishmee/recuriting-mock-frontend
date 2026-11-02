@@ -81,7 +81,7 @@ const roofingBox: SearchBox = {
   fields: ["servicesPerformed", "legalCompanyName"],
   updatedAt: "2026-10-01T00:00:00.000Z",
 };
-const context: EvaluationContext = { searchBoxes: { [roofingBox.id]: roofingBox }, threshold: 70 };
+const context: EvaluationContext = { searchBoxes: { [roofingBox.id]: roofingBox }, threshold: 70, includeMissing: false };
 
 const stateInTexas = rule({
   source: { type: "field", fieldKey: "state" },
@@ -169,6 +169,31 @@ describe("evaluateProfile", () => {
     expect(evaluateProfile(makeProfile(), tree, context).status).toBe("ncq");
     const expired = makeProfile({ clientCompliance: { CORE: "Expired" } });
     expect(evaluateProfile(expired, tree, context).status).toBe("strong");
+  });
+
+  it("counts missing Preferred values as met only with Include missing fields", () => {
+    const incomplete = makeProfile({ yearFounded: null });
+    const strict = evaluateProfile(incomplete, criteria, context);
+    expect(strict.outcomes[tenYears.id]).toBe("missing");
+    expect(strict.preferredPct).toBe(50);
+    expect(strict.status).toBe("possible");
+
+    const lenient = evaluateProfile(incomplete, criteria, { ...context, includeMissing: true });
+    expect(lenient.preferredMet).toBe(2);
+    expect(lenient.preferredAssumed).toBe(1);
+    expect(lenient.preferredPct).toBe(100);
+    expect(lenient.status).toBe("strong");
+  });
+
+  it("never counts a failed Preferred value or a missing Required value as met", () => {
+    const lenient = { ...context, includeMissing: true };
+    const failed = evaluateProfile(makeProfile({ masterElite: false }), criteria, lenient);
+    expect(failed.preferredAssumed).toBe(0);
+    expect(failed.status).toBe("possible");
+
+    const missingRequired = evaluateProfile(makeProfile({ state: null }), criteria, lenient);
+    expect(missingRequired.status).toBe("possible");
+    expect(missingRequired.needsReview).toBe(true);
   });
 
   it("summarizes evaluations into buckets", () => {

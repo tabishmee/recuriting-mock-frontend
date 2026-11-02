@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ColumnHeader } from "@/components/data-table/column-header";
 import { columnHelper } from "@/components/data-table/features";
 import { DataIssueChips } from "@/components/status/data-issue-chips";
-import { MatchStatusBadge } from "@/components/status/status-badges";
+import { InOtherCampaignBadge, MatchStatusBadge } from "@/components/status/status-badges";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { CampaignResultRow } from "@/lib/data/campaign-results";
@@ -78,6 +78,9 @@ export const RESULT_COLUMNS = column.columns([
     cell: ({ row }) => (
       <span className="inline-flex items-center gap-1.5">
         <MatchStatusBadge status={row.original.status} needsReview={row.original.needsReview} />
+        {row.original.excludedBy.length && !row.original.override ? (
+          <InOtherCampaignBadge campaigns={row.original.excludedBy} />
+        ) : null}
         {row.original.override ? (
           <span className="text-[11px] text-ink-muted" title={`Set manually by ${row.original.override.by}`}>
             manual

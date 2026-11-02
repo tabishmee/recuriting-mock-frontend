@@ -39,3 +39,22 @@ export function resolveNode(node: CriteriaNode, ruleOutcomes: Record<string, Out
   );
 }
 
+
+/** Deep copy with fresh ids, so a duplicate or a loaded preset never collides. */
+export function cloneWithNewIds<T extends CriteriaNode>(node: T): T {
+  const id = `${node.kind === "rule" ? "r" : "g"}-${crypto.randomUUID().slice(0, 8)}`;
+  if (node.kind === "rule") return { ...node, id };
+  return { ...node, id, children: node.children.map(cloneWithNewIds) };
+}
+
+/**
+ * The logic of a tree without its ids. Two trees with the same signature
+ * match exactly the same profiles, e.g. a campaign built from a preset.
+ */
+export function criteriaSignature(node: CriteriaNode): string {
+  const strip = (current: CriteriaNode): unknown =>
+    current.kind === "rule"
+      ? [current.source, current.operator, current.value, current.importance]
+      : [current.combinator, current.children.map(strip)];
+  return JSON.stringify(strip(node));
+}

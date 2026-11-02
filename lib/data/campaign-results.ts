@@ -13,7 +13,15 @@ import type {
   SortParam,
 } from "@/lib/types";
 import { compareBy, paginate, readDb } from "./db";
-import { evaluateCampaign, summarize, summarizeCampaign, type CampaignEvaluation } from "./matching-service";
+import {
+  evaluateCampaign,
+  evaluateMatching,
+  summarizeCampaign,
+  summarizeMatching,
+  type CampaignEvaluation,
+  type CampaignRef,
+  type MatchingSettings,
+} from "./matching-service";
 
 export type ResultTab = MatchStatus | "all" | "review";
 
@@ -30,10 +38,14 @@ export type CampaignResultRow = {
   computedStatus: MatchStatus;
   override: ResultOverride | null;
   needsReview: boolean;
+  /** Other active campaigns already recruiting this profile; non-empty means excluded here. */
+  excludedBy: CampaignRef[];
   requiredMet: number;
   requiredTotal: number;
   preferredPct: number;
   preferredTotal: number;
+  /** Preferred criteria counted as met because the value is missing (Include missing fields). */
+  preferredAssumed: number;
   flags: DataIssue[];
   checks: CriterionCheck[];
 };
@@ -75,13 +87,15 @@ function toRow(result: CampaignEvaluation, criteria: CriteriaGroup, context: Des
     email: profile.credentialingEmail,
     hasUsableEmail: evaluation.hasUsableEmail,
     status: result.status,
-    computedStatus: evaluation.status,
+    computedStatus: result.computedStatus,
     override: result.override,
     needsReview: result.needsReview,
+    excludedBy: result.excludedBy,
     requiredMet: evaluation.requiredMet,
     requiredTotal: evaluation.requiredTotal,
     preferredPct: evaluation.preferredPct,
     preferredTotal: evaluation.preferredTotal,
+    preferredAssumed: evaluation.preferredAssumed,
     flags: profile.dataIssues,
     checks: flattenRules(criteria).map((rule) => ({
       ruleId: rule.id,
@@ -148,7 +162,12 @@ export async function getCampaignSummary(campaignId: string): Promise<MatchSumma
   });
 }
 
-/** Live estimate for the criteria builder; uses the same evaluate path as results. */
-export async function estimateCriteria(criteria: CriteriaGroup, threshold?: number): Promise<MatchSummary> {
-  return readDb((db) => summarize(db, criteria, threshold));
+export type EstimateInput = MatchingSettings & {
+  /** The campaign being edited, so it never excludes against itself. */
+  campaignId?: string;
+};
+
+/** Live estimate while criteria are edited; the same evaluate path as results, without overrides. */
+export async function estimateMatching({ campaignId, ...settings }: EstimateInput): Promise<MatchSummary> {
+  return readDb((db) => summarizeMatching(evaluateMatching(db, settings, { campaignId })));
 }

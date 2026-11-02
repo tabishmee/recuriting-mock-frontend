@@ -1,6 +1,7 @@
 "use client";
 
-import { FolderOpen } from "lucide-react";
+import { FolderOpen, Settings2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,33 +14,35 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { criteriaSchema } from "@/lib/schemas/criteria";
-import { flattenRules } from "@/lib/matching/tree";
-import type { CriteriaGroup as Group, CriteriaTemplate, FieldDefinition, SearchBox } from "@/lib/types";
+import { cloneWithNewIds, flattenRules } from "@/lib/matching/tree";
+import type { CriteriaGroup as Group, FieldDefinition, FilterPreset, SearchBox } from "@/lib/types";
 import { formatDate } from "@/lib/utils/format";
 import { BuilderProvider } from "./builder-context";
 import { CriteriaGroup } from "./criteria-group";
-import { SaveTemplateDialog } from "./save-template-dialog";
-import { cloneWithNewIds } from "./tree-ops";
+import { SavePresetDialog } from "./save-preset-dialog";
 
 export type CriteriaBuilderProps = {
   value: Group;
   onChange: (next: Group) => void;
   fields: FieldDefinition[];
   searchBoxes: SearchBox[];
-  templates: CriteriaTemplate[];
+  presets: FilterPreset[];
   showErrors: boolean;
+  /** Offer "Save as preset". Off where the builder already edits a preset. */
+  canSavePreset?: boolean;
 };
 
-/** Nested AND/OR criteria editor with reusable templates. */
-export function CriteriaBuilder({ value, onChange, fields, searchBoxes, templates, showErrors }: CriteriaBuilderProps) {
-  const [savedTemplates, setSavedTemplates] = useState(templates);
+/** Nested AND/OR criteria editor that loads and saves filter presets. */
+export function CriteriaBuilder(props: CriteriaBuilderProps) {
+  const { value, onChange, fields, searchBoxes, presets, showErrors, canSavePreset = true } = props;
+  const [savedPresets, setSavedPresets] = useState(presets);
   const valid = criteriaSchema.safeParse(value).success;
   const rules = flattenRules(value);
   const required = rules.filter((rule) => rule.importance === "required").length;
 
-  const load = (template: CriteriaTemplate) => {
-    onChange(cloneWithNewIds(template.criteria));
-    toast.success(`Loaded “${template.name}”`);
+  const load = (preset: FilterPreset) => {
+    onChange(cloneWithNewIds(preset.criteria));
+    toast.success(`Loaded “${preset.name}”`);
   };
 
   return (
@@ -54,28 +57,36 @@ export function CriteriaBuilder({ value, onChange, fields, searchBoxes, template
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm">
-                  <FolderOpen /> Load template
+                  <FolderOpen /> Load preset
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-72">
-                <DropdownMenuLabel>Criteria templates</DropdownMenuLabel>
+              <DropdownMenuContent align="end" className="max-h-80 w-72 overflow-y-auto">
+                <DropdownMenuLabel>Filter presets</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {savedTemplates.length === 0 ? (
-                  <p className="px-2 py-3 text-xs text-ink-muted">No saved templates yet.</p>
+                {savedPresets.length === 0 ? (
+                  <p className="px-2 py-3 text-xs text-ink-muted">No saved presets yet.</p>
                 ) : null}
-                {savedTemplates.map((template) => (
-                  <DropdownMenuItem key={template.id} onSelect={() => load(template)} className="flex-col items-start gap-0">
-                    <span className="font-medium">{template.name}</span>
-                    <span className="text-xs text-ink-muted">Saved {formatDate(template.createdAt)}</span>
+                {savedPresets.map((preset) => (
+                  <DropdownMenuItem key={preset.id} onSelect={() => load(preset)} className="flex-col items-start gap-0">
+                    <span className="font-medium">{preset.name}</span>
+                    <span className="text-xs text-ink-muted">Updated {formatDate(preset.updatedAt)}</span>
                   </DropdownMenuItem>
                 ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/filter-presets" target="_blank">
+                    <Settings2 /> Manage presets
+                  </Link>
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <SaveTemplateDialog
-              criteria={value}
-              disabled={!valid}
-              onSaved={(template) => setSavedTemplates((current) => [template, ...current])}
-            />
+            {canSavePreset ? (
+              <SavePresetDialog
+                criteria={value}
+                disabled={!valid}
+                onSaved={(preset) => setSavedPresets((current) => [preset, ...current])}
+              />
+            ) : null}
           </div>
         </div>
         <div className="p-4">

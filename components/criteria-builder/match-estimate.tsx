@@ -1,11 +1,10 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Loader2, UserMinus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { StatusStackedBar } from "@/components/status/status-stacked-bar";
-import type { CriteriaGroup } from "@/lib/types";
 import { formatNumber } from "@/lib/utils/format";
-import { useMatchEstimate } from "./use-match-estimate";
+import { useMatchEstimate, type EstimateSettings } from "./use-match-estimate";
 
 function Metric({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
@@ -30,9 +29,17 @@ function Metric({ label, value, hint }: { label: string; value: number; hint?: s
   );
 }
 
-/** Live "matching profiles" estimate for the criteria being edited. */
-export function MatchEstimate({ criteria, threshold }: { criteria: CriteriaGroup; threshold: number }) {
-  const { summary, pending, valid } = useMatchEstimate(criteria, threshold);
+type MatchEstimateProps = {
+  settings: EstimateSettings;
+  /** Global Strong Match threshold, used when the campaign has no custom one. */
+  defaultThreshold: number;
+};
+
+/** Live "matching profiles" estimate for the criteria and matching options being edited. */
+export function MatchEstimate({ settings, defaultThreshold }: MatchEstimateProps) {
+  const { summary, pending, valid } = useMatchEstimate(settings);
+  const threshold = settings.strongThreshold ?? defaultThreshold;
+  const excluding = settings.excludeRecruited.mode !== "off";
 
   return (
     <div aria-live="polite" aria-busy={pending}>
@@ -53,9 +60,19 @@ export function MatchEstimate({ criteria, threshold }: { criteria: CriteriaGroup
             <Metric label="Needs review" value={summary.review} />
           </dl>
           <StatusStackedBar counts={summary} showLegend />
+          {excluding ? (
+            <p className="flex items-start gap-2 rounded-lg bg-possible-soft px-3 py-2 text-xs text-ink">
+              <UserMinus aria-hidden className="mt-px size-3.5 shrink-0 text-possible" />
+              <span>
+                <span className="font-semibold tabular-nums">{formatNumber(summary.excluded)}</span> left out because
+                they&apos;re already being recruited in another active campaign.
+              </span>
+            </p>
+          ) : null}
           <p className="text-xs text-ink-muted">
             Estimated across {formatNumber(summary.total)} synced profiles. Profiles without a usable email are
             counted as Not Currently Qualified.
+            {settings.includeMissingFields ? " Missing Preferred values count as met." : ""}
           </p>
         </div>
       )}

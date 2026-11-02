@@ -1,4 +1,5 @@
-import { CheckCircle2, HelpCircle, XCircle } from "lucide-react";
+import { CheckCircle2, HelpCircle, UserMinus, XCircle } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { CampaignResultRow } from "@/lib/data/campaign-results";
 import type { Outcome } from "@/lib/matching/types";
@@ -31,6 +32,26 @@ export function ResultChecks({ row }: { row: CampaignResultRow }) {
           );
         })}
       </ul>
+      {row.preferredAssumed ? (
+        <p className="mt-3 text-xs text-ink-muted">
+          {row.preferredAssumed} Preferred {row.preferredAssumed === 1 ? "criterion has" : "criteria have"} no data on
+          file and {row.preferredAssumed === 1 ? "was" : "were"} counted as met (Include missing fields is on).
+        </p>
+      ) : null}
+      {row.excludedBy.length ? (
+        <p className="mt-3 flex flex-wrap items-center gap-x-1 text-xs font-medium text-possible">
+          <UserMinus aria-hidden className="size-3.5" />
+          Matched, but left out because this profile is already being recruited in
+          {row.excludedBy.map((campaign, index) => (
+            <span key={campaign.id}>
+              <Link href={`/campaigns/${campaign.id}/results`} className="underline-offset-2 hover:underline">
+                {campaign.name}
+              </Link>
+              {index < row.excludedBy.length - 1 ? "," : "."}
+            </span>
+          ))}
+        </p>
+      ) : null}
       {!row.hasUsableEmail ? (
         <p className="mt-3 text-xs font-medium text-danger">
           No usable email on file, so this profile can&apos;t be contacted and is Not Currently Qualified.

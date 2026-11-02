@@ -4,8 +4,6 @@ import type {
   CampaignFilters,
   CampaignFormValues,
   CampaignStatus,
-  CriteriaGroup,
-  CriteriaTemplate,
   MatchStatus,
   Page,
   ResultOverride,
@@ -80,6 +78,10 @@ export async function getCampaignOwnerName(ownerId: string): Promise<string> {
   return readDb((db) => db.users.find((user) => user.id === ownerId)?.name ?? "Unassigned");
 }
 
+export async function getCampaignNames(): Promise<Record<string, string>> {
+  return readDb((db) => Object.fromEntries(db.campaigns.map((campaign) => [campaign.id, campaign.name])));
+}
+
 export async function countActiveCampaigns(): Promise<number> {
   return readDb((db) => db.campaigns.filter((campaign) => campaign.status === "active").length);
 }
@@ -142,22 +144,5 @@ export async function runCampaignMatching(id: string, triggeredBy: string): Prom
     if (campaign.status === "draft") campaign.status = "active";
     recordMatchingRun(db, campaign, triggeredBy);
     return campaign;
-  });
-}
-
-export async function listCriteriaTemplates(): Promise<CriteriaTemplate[]> {
-  return readDb((db) => db.criteriaTemplates);
-}
-
-export async function saveCriteriaTemplate(name: string, criteria: CriteriaGroup): Promise<CriteriaTemplate> {
-  return writeDb((db) => {
-    const template: CriteriaTemplate = {
-      id: createMockId("ct"),
-      name,
-      criteria,
-      createdAt: now().toISOString(),
-    };
-    db.criteriaTemplates = [template, ...db.criteriaTemplates];
-    return template;
   });
 }

@@ -3,10 +3,10 @@ import { FIELD_LIBRARY } from "@/config/field-library";
 import { hashPasswordSync } from "@/lib/auth/password";
 import type {
   Campaign,
-  CriteriaTemplate,
   DripSequence,
   EmailTemplate,
   FieldDefinition,
+  FilterPreset,
   GeneralSettings,
   Profile,
   QuestionSet,
@@ -15,7 +15,8 @@ import type {
   SearchBox,
   User,
 } from "@/lib/types";
-import { CAMPAIGNS, CRITERIA_TEMPLATES } from "./campaigns";
+import { CAMPAIGNS } from "./campaigns";
+import { FILTER_PRESETS } from "./filter-presets";
 import { DRIP_SEQUENCES, EMAIL_TEMPLATES, QUESTION_SETS } from "./content";
 import { GENERAL_SETTINGS, SEARCH_BOXES, USERS } from "./fixtures";
 import { generateProfiles } from "./profiles";
@@ -35,7 +36,7 @@ export type MockDatabase = {
   profiles: Profile[];
   profilesById: Map<string, Profile>;
   campaigns: Campaign[];
-  criteriaTemplates: CriteriaTemplate[];
+  filterPresets: FilterPreset[];
   searchBoxes: SearchBox[];
   emailTemplates: EmailTemplate[];
   questionSets: QuestionSet[];
@@ -56,7 +57,7 @@ function createDatabase(): MockDatabase {
     profiles,
     profilesById: new Map(profiles.map((profile) => [profile.id, profile])),
     campaigns: structuredClone(CAMPAIGNS),
-    criteriaTemplates: structuredClone(CRITERIA_TEMPLATES),
+    filterPresets: structuredClone(FILTER_PRESETS),
     searchBoxes: structuredClone(SEARCH_BOXES),
     emailTemplates: structuredClone(EMAIL_TEMPLATES),
     questionSets: structuredClone(QUESTION_SETS),
@@ -75,12 +76,17 @@ function createDatabase(): MockDatabase {
   };
 }
 
+/** Bump when MockDatabase's shape changes, so a running dev server rebuilds instead of crashing. */
+const STORE_VERSION = 2;
+
 // Kept on globalThis so dev hot-reloads don't wipe edits made in the session.
-const globalStore = globalThis as typeof globalThis & { __pgMockDb?: MockDatabase };
+const globalStore = globalThis as typeof globalThis & { __pgMockDb?: { version: number; db: MockDatabase } };
 
 export function getMockDatabase(): MockDatabase {
-  globalStore.__pgMockDb ??= createDatabase();
-  return globalStore.__pgMockDb;
+  if (globalStore.__pgMockDb?.version !== STORE_VERSION) {
+    globalStore.__pgMockDb = { version: STORE_VERSION, db: createDatabase() };
+  }
+  return globalStore.__pgMockDb.db;
 }
 
 let idCounter = 0;

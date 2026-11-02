@@ -77,14 +77,6 @@ export const criteriaSchema = criteriaGroupSchema.superRefine((root, ctx) => {
   }
 });
 
-export const criteriaTemplateSchema = z.object({
-  id: z.string(),
-  name: z.string().trim().min(3, "Give the template a name of at least 3 characters.").max(80),
-  criteria: criteriaSchema,
-  createdAt: z.string(),
-});
-
-export const saveCriteriaTemplateSchema = criteriaTemplateSchema.pick({ name: true, criteria: true });
 
 /**
  * Validates a tree and maps each issue back to the node it belongs to, so the

@@ -6,6 +6,7 @@ import {
   Mail,
   Megaphone,
   Settings,
+  SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
 
@@ -24,6 +25,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Configure",
     items: [
+      { label: "Filter Presets", href: "/filter-presets", icon: SlidersHorizontal },
       { label: "Search Boxes", href: "/search-boxes", icon: Boxes },
       { label: "Content", href: "/content/templates", icon: Mail },
     ],
@@ -37,6 +39,11 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+/** Labels that depend on the parent segment, e.g. "new" under presets vs. campaigns. */
+export const SCOPED_SEGMENT_LABELS: Record<string, Record<string, string>> = {
+  "filter-presets": { new: "New preset" },
+};
+
 /** Human labels for URL segments, used by the breadcrumbs. */
 export const SEGMENT_LABELS: Record<string, string> = {
   overview: "Overview",
@@ -49,6 +56,7 @@ export const SEGMENT_LABELS: Record<string, string> = {
   content: "Content",
   logs: "Logs",
   "search-boxes": "Search Boxes",
+  "filter-presets": "Filter Presets",
   templates: "Email Templates",
   questions: "Question Sets",
   "drip-timing": "Drip Timing",

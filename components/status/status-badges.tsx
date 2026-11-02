@@ -1,4 +1,14 @@
-import { AlertTriangle, CheckCircle2, CircleDashed, CircleSlash, Clock, PauseCircle, PlayCircle, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CircleDashed,
+  CircleSlash,
+  Clock,
+  PauseCircle,
+  PlayCircle,
+  UserMinus,
+  XCircle,
+} from "lucide-react";
 import { CAMPAIGN_STATUSES, MATCH_STATUSES, RUN_STATUSES } from "@/config/constants";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import type { CampaignStatus, MatchStatus, ProfileStatus, RunStatus } from "@/lib/types";
@@ -22,6 +32,16 @@ export function NeedsReviewBadge() {
   return (
     <Badge tone="outline" title="A Required value is missing in the data">
       <AlertTriangle aria-hidden className="text-possible" /> Needs review
+    </Badge>
+  );
+}
+
+/** The profile matched but is already in another active campaign's pool, so it was left out. */
+export function InOtherCampaignBadge({ campaigns }: { campaigns: { name: string }[] }) {
+  const names = campaigns.map((campaign) => campaign.name).join(", ");
+  return (
+    <Badge tone="outline" title={`Already being recruited in ${names}`}>
+      <UserMinus aria-hidden className="text-possible" /> In another campaign
     </Badge>
   );
 }

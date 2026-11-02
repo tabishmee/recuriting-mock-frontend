@@ -48,8 +48,14 @@ export function CampaignWizard({ data, defaultValues, campaignId, initialStep = 
 
   const next = async () => {
     setAttempted((current) => new Set(current).add(step));
-    const valid = await form.trigger([...WIZARD_STEPS[step].fields], { shouldFocus: true });
-    if (!valid) return;
+    const fields = WIZARD_STEPS[step].fields;
+    const valid = await form.trigger([...fields], { shouldFocus: true });
+    if (!valid) {
+      // As after a submit: these fields now re-validate while typing, so a fixed error is
+      // gone before the next click instead of vanishing on blur and shifting the footer.
+      for (const name of fields) form.setValue(name, form.getValues(name), { shouldTouch: true });
+      return;
+    }
     setReached((current) => Math.max(current, step + 1));
     goTo(step + 1);
   };
@@ -89,13 +95,15 @@ export function CampaignWizard({ data, defaultValues, campaignId, initialStep = 
               <CriteriaStep
                 fields={data.fields}
                 searchBoxes={data.searchBoxes}
-                criteriaTemplates={data.criteriaTemplates}
+                presets={data.presets}
+                recruitingCampaigns={data.recruitingCampaigns}
                 threshold={data.threshold}
+                campaignId={campaignId}
                 showErrors={attempted.has(step)}
               />
             ) : null}
             {current.id === "content" ? <ContentStep content={data.content} /> : null}
-            {current.id === "review" ? <ReviewStep data={data} onEditStep={goTo} /> : null}
+            {current.id === "review" ? <ReviewStep data={data} onEditStep={goTo} campaignId={campaignId} /> : null}
           </motion.div>
         </AnimatePresence>
         <WizardFooter

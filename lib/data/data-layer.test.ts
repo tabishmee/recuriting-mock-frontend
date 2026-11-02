@@ -5,7 +5,7 @@ vi.mock("next/server", () => ({ connection: async () => undefined }));
 
 const { getProfiles } = await import("./profiles");
 const { getCampaign, listCampaigns, saveCampaign, setResultOverride, updateCampaignStatus } = await import("./campaigns");
-const { estimateCriteria, getCampaignBoard, getCampaignResults } = await import("./campaign-results");
+const { estimateMatching, getCampaignBoard, getCampaignResults } = await import("./campaign-results");
 const { getFilterableFields, inviteUser, setFieldFilterable } = await import("./settings");
 const { authenticate, changePassword, getCredentialState, issueTemporaryPassword } = await import("./auth");
 const { DEFAULT_ADMIN } = await import("@/config/auth");
@@ -38,7 +38,7 @@ describe("campaign matching", () => {
     const campaign = await getCampaign("cmp-tx-roofing");
     if (!campaign) throw new Error("seed campaign missing");
     const [estimate, results] = await Promise.all([
-      estimateCriteria(campaign.criteria),
+      estimateMatching({ ...campaign, campaignId: campaign.id }),
       getCampaignResults(campaign.id, { tab: "strong", page: 1, pageSize: 50, sort: null }),
     ]);
     expect(results?.summary).toEqual(estimate);
@@ -56,6 +56,53 @@ describe("campaign matching", () => {
     expect(saved.status).toBe("draft");
     const list = await listCampaigns({ page: 1, pageSize: 50, filters: { type: [], status: ["draft"] }, sort: null });
     expect(list.rows.map((row) => row.id)).toContain(saved.id);
+  });
+});
+
+describe("matching options", () => {
+  it("leaves out profiles already in another active campaign's pool", async () => {
+    // Seeded with "Exclude candidates in other campaigns" set to any active campaign.
+    const campaign = await getCampaign("cmp-core-storm");
+    if (!campaign) throw new Error("seed campaign missing");
+    const results = await getCampaignResults(campaign.id, { tab: "all", page: 1, pageSize: 5000, sort: null });
+    if (!results) throw new Error("expected results");
+    const excluded = results.rows.filter((row) => row.excludedBy.length > 0);
+    expect(excluded.length).toBeGreaterThan(0);
+    expect(results.summary.excluded).toBe(excluded.length);
+    expect(excluded.every((row) => row.status === "ncq" && !row.needsReview)).toBe(true);
+    expect(excluded.every((row) => !row.excludedBy.some((ref) => ref.id === campaign.id))).toBe(true);
+
+    const withoutExclusion = await estimateMatching({ ...campaign, excludeRecruited: { mode: "off", campaignIds: [] } });
+    expect(withoutExclusion.excluded).toBe(0);
+    expect(withoutExclusion.strong + withoutExclusion.possible).toBe(
+      results.summary.strong + results.summary.possible + excluded.length,
+    );
+  });
+
+  it("limits the exclusion to the campaigns selected", async () => {
+    const campaign = await getCampaign("cmp-core-storm");
+    if (!campaign) throw new Error("seed campaign missing");
+    const any = await estimateMatching(campaign);
+    const onlyLionsbridge = await estimateMatching({
+      ...campaign,
+      excludeRecruited: { mode: "selected", campaignIds: ["cmp-lionsbridge-compliance"] },
+    });
+    const onlyPaused = await estimateMatching({
+      ...campaign,
+      excludeRecruited: { mode: "selected", campaignIds: ["cmp-fl-water"] },
+    });
+    expect(onlyLionsbridge.excluded).toBeLessThanOrEqual(any.excluded);
+    // A paused campaign isn't actively recruiting, so it excludes nobody.
+    expect(onlyPaused.excluded).toBe(0);
+  });
+
+  it("moves more profiles to Strong Match when missing fields count as met", async () => {
+    const campaign = await getCampaign("cmp-tx-roofing");
+    if (!campaign) throw new Error("seed campaign missing");
+    const strict = await estimateMatching(campaign);
+    const lenient = await estimateMatching({ ...campaign, includeMissingFields: true });
+    expect(lenient.strong).toBeGreaterThanOrEqual(strict.strong);
+    expect(lenient.strong + lenient.possible).toBe(strict.strong + strict.possible);
   });
 });
 

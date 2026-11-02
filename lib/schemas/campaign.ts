@@ -32,6 +32,31 @@ export const campaignDetailsSchema = z.object({
     .nullable(),
 });
 
+export const recruitedExclusionModeSchema = z.enum(["off", "any_active", "selected"]);
+
+/**
+ * Leaves out profiles that are already in the pool (Strong or Possible) of
+ * another active campaign. "selected" limits that to specific campaigns.
+ */
+export const recruitedExclusionSchema = z
+  .object({ mode: recruitedExclusionModeSchema, campaignIds: z.array(z.string()) })
+  // On the object itself, not campaignIds: the form registers excludeRecruited as one field.
+  .refine((value) => value.mode !== "selected" || value.campaignIds.length > 0, {
+    message: "Choose at least one campaign.",
+  });
+
+/** Matching options, set next to the criteria in step 2 of the wizard. */
+export const campaignMatchingSchema = z.object({
+  /** Count Preferred criteria with missing data as met toward the Strong Match threshold. */
+  includeMissingFields: z.boolean(),
+  excludeRecruited: recruitedExclusionSchema,
+});
+
+export const DEFAULT_MATCHING_OPTIONS: z.infer<typeof campaignMatchingSchema> = {
+  includeMissingFields: false,
+  excludeRecruited: { mode: "off", campaignIds: [] },
+};
+
 /** Step 3 of the wizard. Sending isn't built yet; this only stores the selection. */
 export const campaignContentSchema = z.object({
   templateId: z.string().min(1, "Choose an email template."),
@@ -43,6 +68,7 @@ const campaignDatesSchema = campaignDetailsSchema.pick({ startDate: true, endDat
 
 export const campaignFormSchema = campaignDetailsSchema
   .extend(campaignContentSchema.shape)
+  .extend(campaignMatchingSchema.shape)
   .extend({ criteria: criteriaSchema })
   .refine((value) => value.endDate >= value.startDate, {
     path: ["endDate"],
@@ -53,6 +79,7 @@ export const campaignFormSchema = campaignDetailsSchema
 
 export const campaignSchema = campaignDetailsSchema
   .extend(campaignContentSchema.shape)
+  .extend(campaignMatchingSchema.shape)
   .extend({
     id: z.string(),
     criteria: criteriaSchema,

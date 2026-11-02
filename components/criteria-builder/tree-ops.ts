@@ -1,4 +1,5 @@
 import { OPERATORS, OPERATORS_BY_FIELD_TYPE, SEARCH_BOX_OPERATORS, type Operator, type ValueKind } from "@/config/operators";
+import { cloneWithNewIds } from "@/lib/matching/tree";
 import type { CriteriaGroup, CriteriaNode, CriteriaRule, FieldDefinition, RuleSource, RuleValue } from "@/lib/types";
 
 /** Pure, immutable helpers for editing a criteria tree. */
@@ -76,12 +77,6 @@ export function appendChild(root: CriteriaGroup, groupId: string, child: Criteri
   return mapNode(root, groupId, (node) =>
     node.kind === "group" ? { ...node, children: [...node.children, child] } : node,
   );
-}
-
-/** Deep copy with fresh ids, so a duplicate or a loaded template never collides. */
-export function cloneWithNewIds<T extends CriteriaNode>(node: T): T {
-  if (node.kind === "rule") return { ...node, id: newId("r") };
-  return { ...node, id: newId("g"), children: node.children.map(cloneWithNewIds) };
 }
 
 export function duplicateNode(root: CriteriaGroup, id: string): CriteriaGroup {

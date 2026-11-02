@@ -41,20 +41,25 @@ function describeValue(rule: CriteriaRule): string | null {
   }
 }
 
+/** What a rule checks: the field label or the search box name. */
+export function ruleSubject(rule: CriteriaRule, context: DescribeContext): string {
+  if (rule.source.type === "search_box") return context.searchBoxes[rule.source.searchBoxId]?.name ?? "Search box";
+  return rule.source.fieldKey ? context.fieldLabel(rule.source.fieldKey) : "Field";
+}
+
 function describeRule(rule: CriteriaRule, context: DescribeContext): SentenceSegment[] {
   const segments: SentenceSegment[] = [];
   if (rule.source.type === "search_box") {
     const box = context.searchBoxes[rule.source.searchBoxId];
     const fields = box ? box.fields.map((field) => SEARCHABLE_FIELDS[field]) : [];
     segments.push(
-      { text: box?.name ?? "Search box", kind: "subject" },
+      { text: ruleSubject(rule, context), kind: "subject" },
       { text: rule.operator === "not_matches" ? "not in" : "in", kind: "operator" },
       { text: fields.length ? joinList(fields) : "…", kind: "value" },
     );
   } else {
-    const label = rule.source.fieldKey ? context.fieldLabel(rule.source.fieldKey) : "Field";
     segments.push(
-      { text: label, kind: "subject" },
+      { text: ruleSubject(rule, context), kind: "subject" },
       { text: OPERATORS[rule.operator].label, kind: "operator" },
     );
     const value = describeValue(rule);

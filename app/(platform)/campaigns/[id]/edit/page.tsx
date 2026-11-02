@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Edit campaign" };
 
 export default async function EditCampaignPage({ params, searchParams }: PageProps<"/campaigns/[id]/edit">) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [campaign, data] = await Promise.all([getCampaign(id), getWizardData()]);
+  const [campaign, data] = await Promise.all([getCampaign(id), getWizardData(id)]);
   if (!campaign) notFound();
 
   return (

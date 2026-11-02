@@ -104,6 +104,7 @@
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   --animate-page-in: page-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-rise-in: rise-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-highlight: highlight 2.4s cubic-bezier(0.4, 0, 0.2, 1);
 
   @keyframes fade-in {
     from { opacity: 0; }
@@ -137,6 +138,11 @@
   @keyframes floating-out {
     from { opacity: 1; transform: scale(1); }
     to { opacity: 0; transform: scale(0.97); }
+  }
+  /* A ring that fades out, pointing at the item that was just saved. */
+  @keyframes highlight {
+    0%, 35% { box-shadow: 0 0 0 4px var(--accent-soft), 0 0 0 5px var(--accent); }
+    100% { box-shadow: 0 0 0 4px transparent, 0 0 0 5px transparent; }
   }
   @keyframes rise-in {
     from { opacity: 0; transform: translateY(8px); }

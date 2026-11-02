@@ -18,11 +18,12 @@ Stack: Next.js 16 App Router (Cache Components), React 19, TypeScript strict, Ta
 
 ```
 app/
-  (auth)/login/                 Mocked Zoho / Google sign-in
+  (auth)/login/                 Email + password sign-in
   (platform)/                   Sidebar + top bar shell (layout.tsx), page fade-in (template.tsx)
     overview/  profiles/  profiles/[id]/
     campaigns/  campaigns/new/  campaigns/[id]/edit/
     campaigns/[id]/(tabs)/      results · criteria · content · logs (shared header + tabs)
+    filter-presets/  filter-presets/new/  filter-presets/[id]/
     search-boxes/  content/{templates,questions,drip-timing}/
     sync-logs/  settings/{general,users-roles,fields}/
   api/campaigns/[id]/export/    CSV / Excel export (route handler)
@@ -32,7 +33,7 @@ components/
   data-table/                   Reusable server-paginated table, toolbar filters, URL state
   criteria-builder/             Nested AND/OR builder, plain-English sentence, live estimate
   status/                       Status badges, stat card, stacked status bar, data-issue chips
-  campaign-wizard/  campaigns/  profiles/  content/  search-boxes/  sync-logs/  settings/
+  campaign-wizard/  campaigns/  filter-presets/  profiles/  content/  search-boxes/  sync-logs/  settings/
   display/  feedback/  forms/  charts/   Shared display pieces, skeletons/errors, inputs, charts
 config/                         Navigation, campaign types, operators, field library, constants
 lib/
@@ -52,6 +53,10 @@ Conventions:
 - **List state lives in the URL** (`?state=TX&sort=name.asc&page=2`). Pages parse it with `lib/schemas/queries.ts`, ask the repository for one page, and render. Rows are never all sent to the browser.
 - **Two views where it helps.** Campaigns and campaign results each have a Table and a Board (`?view=board`). Dragging a campaign card changes its status; dragging a result card sets a manual status for that profile in that campaign (kept across re-runs, shown as "manual", reversible with "Reset to computed"). Every drag has a keyboard equivalent in the card menu.
 - **Status rules are adjustable.** The global Strong Match threshold lives in Settings; a campaign can override it in its Details step.
+- **Matching options** (wizard step 2, under the criteria):
+  - *Include missing fields*: a Preferred criterion whose value is blank in the data counts as **met** toward the Strong Match threshold, so incomplete profiles stay in the pool. A missing **Required** value is unchanged: Possible Match + Needs review.
+  - *Exclude candidates in other campaigns*: off, any other **active** campaign, or specific campaigns. A profile that is Strong or Possible (after manual statuses) in one of those campaigns becomes Not Currently Qualified here, with an "In another campaign" badge and the campaign names in the row details and exports. Source campaigns are judged on their own rules only, so two campaigns can never exclude each other in a loop. A manual status still wins.
+- **Filter presets** are saved, reusable criteria (`/filter-presets`). Start a campaign from one (`/campaigns/new?preset=<id>`) or load one inside any criteria builder. Campaigns copy the criteria, so editing or deleting a preset never changes a campaign; "Used in" counts campaigns whose criteria are logically identical (`criteriaSignature`).
 - **One matching path.** `lib/matching/evaluate.ts` is used by the builder's live estimate (server action), the campaign results, the exports and the profile detail. Tests live next to it.
 
 ## Design tokens
@@ -107,6 +112,6 @@ Email and password, no third-party sign-in.
 
 ## Mock data
 
-Seeded with `@faker-js/faker`, so it's identical on every boot: 2,000 profiles (US/CAN contractors with services, clients, statuses and about 24% carrying data-issue flags such as `name@@company.com`), 6 campaigns across all four types, 4 search boxes, 3 email templates, 3 question sets, 2 drip sequences and 20 sync/matching runs. Edits made in the UI persist in memory until the server restarts.
+Seeded with `@faker-js/faker`, so it's identical on every boot: 2,000 profiles (US/CAN contractors with services, clients, statuses and about 24% carrying data-issue flags such as `name@@company.com`), 6 campaigns across all four types (CORE Storm Response has both matching options on), 7 filter presets, 4 search boxes, 3 email templates, 3 question sets, 2 drip sequences and 20 sync/matching runs. Edits made in the UI persist in memory until the server restarts.
 
 Out of scope by design: free-text / natural-language search, a sales dashboard, and actually sending email.

@@ -1,4 +1,4 @@
-import type { Campaign, CriteriaTemplate } from "@/lib/types";
+import type { Campaign } from "@/lib/types";
 import { atLeast, createCriteriaFactory, list, none, onDate, yes } from "./criteria-factory";
 
 const c1 = createCriteriaFactory("c1");
@@ -8,8 +8,8 @@ const c4 = createCriteriaFactory("c4");
 const c5 = createCriteriaFactory("c5");
 const c6 = createCriteriaFactory("c6");
 
-type Seed = Omit<Campaign, "templateId" | "questionSetId" | "dripSequenceId" | "strongThreshold"> &
-  Partial<Pick<Campaign, "templateId" | "questionSetId" | "dripSequenceId" | "strongThreshold">>;
+type Optional = "templateId" | "questionSetId" | "dripSequenceId" | "strongThreshold" | "includeMissingFields" | "excludeRecruited";
+type Seed = Omit<Campaign, Optional> & Partial<Pick<Campaign, Optional>>;
 
 const SEEDS: Seed[] = [
   {
@@ -103,6 +103,8 @@ const SEEDS: Seed[] = [
     endDate: "2026-12-31",
     targetCount: 50,
     strongThreshold: 60,
+    includeMissingFields: true,
+    excludeRecruited: { mode: "any_active", campaignIds: [] },
     description: "CORE needs storm-ready roofing and boardup crews with $1M+ GL coverage.",
     criteria: c5.group("and", [
       c5.group("or", [c5.box("sb-roofing"), c5.field("servicesBoardupTarping", "is", yes)]),
@@ -145,27 +147,8 @@ const CONTENT_BY_TYPE: Record<Campaign["type"], Pick<Campaign, "templateId" | "q
 
 export const CAMPAIGNS: Campaign[] = SEEDS.map((seed) => ({
   strongThreshold: null,
+  includeMissingFields: false,
+  excludeRecruited: { mode: "off", campaignIds: [] },
   ...CONTENT_BY_TYPE[seed.type],
   ...seed,
 }));
-
-const t1 = createCriteriaFactory("tpl1");
-const t2 = createCriteriaFactory("tpl2");
-
-export const CRITERIA_TEMPLATES: CriteriaTemplate[] = [
-  {
-    id: "ct-roofing-active",
-    name: "Active roofers",
-    criteria: t1.group("and", [t1.box("sb-roofing"), t1.field("profileStatus", "is_any_of", list("Active"))]),
-    createdAt: "2026-09-10T10:00:00.000Z",
-  },
-  {
-    id: "ct-deactivated-gc-roofing",
-    name: "Deactivated GC or roofing",
-    criteria: t2.group("and", [
-      t2.field("profileStatus", "is_any_of", list("Deactivated")),
-      t2.group("or", [t2.field("servicesGC", "is", yes), t2.field("servicesRoofing", "is", yes)]),
-    ]),
-    createdAt: "2026-10-08T09:30:00.000Z",
-  },
-];

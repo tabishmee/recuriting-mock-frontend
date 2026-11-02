@@ -1,11 +1,13 @@
 import type { ContentOptions } from "@/lib/data/content";
-import type { CampaignFormValues, CriteriaTemplate, FieldDefinition, SearchBox } from "@/lib/types";
+import type { CampaignFormValues, FieldDefinition, FilterPreset, SearchBox } from "@/lib/types";
 
 /** Everything the wizard needs from the server, loaded once per page. */
 export type WizardData = {
   fields: FieldDefinition[];
   searchBoxes: SearchBox[];
-  criteriaTemplates: CriteriaTemplate[];
+  presets: FilterPreset[];
+  /** Active campaigns this one can exclude candidates from. */
+  recruitingCampaigns: { id: string; name: string }[];
   content: ContentOptions;
   owners: { id: string; name: string }[];
   threshold: number;
@@ -18,7 +20,12 @@ export const WIZARD_STEPS = [
     description: "Name, type and timing",
     fields: ["name", "type", "ownerId", "startDate", "endDate", "targetCount", "description"],
   },
-  { id: "criteria", label: "Criteria", description: "Who qualifies", fields: ["criteria"] },
+  {
+    id: "criteria",
+    label: "Criteria",
+    description: "Who qualifies",
+    fields: ["criteria", "includeMissingFields", "excludeRecruited"],
+  },
   { id: "content", label: "Content", description: "Template, questions, drip", fields: ["templateId", "questionSetId", "dripSequenceId"] },
   { id: "review", label: "Review", description: "Check and run", fields: [] },
 ] as const satisfies readonly { id: string; label: string; description: string; fields: readonly (keyof CampaignFormValues)[] }[];

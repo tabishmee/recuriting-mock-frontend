@@ -2,16 +2,24 @@ import type { Metadata } from "next";
 import { CampaignWizard } from "@/components/campaign-wizard/campaign-wizard";
 import { PageHeader } from "@/components/layout/page-header";
 import { getNewCampaignDefaults, getWizardData } from "@/lib/data/campaign-wizard";
+import { getFilterPreset } from "@/lib/data/filter-presets";
+import { parseSelectedId } from "@/lib/schemas/queries";
 
 export const metadata: Metadata = { title: "New campaign" };
 
-export default async function NewCampaignPage() {
-  const [data, defaultValues] = await Promise.all([getWizardData(), getNewCampaignDefaults()]);
+export default async function NewCampaignPage({ searchParams }: PageProps<"/campaigns/new">) {
+  const presetId = parseSelectedId(await searchParams, "preset");
+  const [data, preset] = await Promise.all([getWizardData(), presetId ? getFilterPreset(presetId) : null]);
+  const defaultValues = await getNewCampaignDefaults(preset);
   return (
     <>
       <PageHeader
         title="New campaign"
-        description="Describe the campaign, define who qualifies, pick the content, then run matching."
+        description={
+          preset
+            ? `Starting from the “${preset.name}” filter preset. Its criteria are copied in; change anything you like.`
+            : "Describe the campaign, define who qualifies, pick the content, then run matching."
+        }
       />
       <CampaignWizard data={data} defaultValues={defaultValues} />
     </>

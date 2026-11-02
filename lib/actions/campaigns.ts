@@ -1,19 +1,24 @@
 "use server";
 
 import { z } from "zod";
-import { estimateCriteria } from "@/lib/data/campaign-results";
+import { estimateMatching } from "@/lib/data/campaign-results";
 import {
   runCampaignMatching,
   saveCampaign,
-  saveCriteriaTemplate,
   setResultOverride,
   updateCampaignStatus,
 } from "@/lib/data/campaigns";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import type { MatchSummary } from "@/lib/matching/types";
-import { saveCampaignSchema, setResultOverrideSchema, updateCampaignStatusSchema } from "@/lib/schemas/campaign";
-import { criteriaSchema, saveCriteriaTemplateSchema } from "@/lib/schemas/criteria";
-import type { ActionResult, Campaign, CriteriaTemplate, ResultOverride } from "@/lib/types";
+import {
+  campaignDetailsSchema,
+  campaignMatchingSchema,
+  saveCampaignSchema,
+  setResultOverrideSchema,
+  updateCampaignStatusSchema,
+} from "@/lib/schemas/campaign";
+import { criteriaSchema } from "@/lib/schemas/criteria";
+import type { ActionResult, Campaign, ResultOverride } from "@/lib/types";
 import { fail, invalidateAll, ok, parseInput } from "./helpers";
 
 export async function saveCampaignAction(input: z.input<typeof saveCampaignSchema>): Promise<ActionResult<Campaign>> {
@@ -39,12 +44,14 @@ export async function runMatchingAction(campaignId: string): Promise<ActionResul
   return ok(campaign);
 }
 
-const estimateSchema = z.object({ criteria: criteriaSchema, threshold: z.number().int().min(50).max(100).optional() });
+const estimateSchema = campaignMatchingSchema
+  .extend(campaignDetailsSchema.pick({ strongThreshold: true }).shape)
+  .extend({ criteria: criteriaSchema, campaignId: z.string().optional() });
 
-export async function estimateCriteriaAction(input: z.input<typeof estimateSchema>): Promise<ActionResult<MatchSummary>> {
+export async function estimateMatchingAction(input: z.input<typeof estimateSchema>): Promise<ActionResult<MatchSummary>> {
   const parsed = parseInput(estimateSchema, input);
   if (!parsed.success) return fail(parsed.error);
-  return ok(await estimateCriteria(parsed.data.criteria, parsed.data.threshold));
+  return ok(await estimateMatching(parsed.data));
 }
 
 export async function updateCampaignStatusAction(
@@ -67,14 +74,4 @@ export async function setResultOverrideAction(
   const override = await setResultOverride(parsed.data.campaignId, parsed.data.profileId, parsed.data.status, user.name);
   invalidateAll();
   return ok(override);
-}
-
-export async function saveCriteriaTemplateAction(
-  input: z.input<typeof saveCriteriaTemplateSchema>,
-): Promise<ActionResult<CriteriaTemplate>> {
-  const parsed = parseInput(saveCriteriaTemplateSchema, input);
-  if (!parsed.success) return fail(parsed.error);
-  const template = await saveCriteriaTemplate(parsed.data.name, parsed.data.criteria);
-  invalidateAll();
-  return ok(template);
 }

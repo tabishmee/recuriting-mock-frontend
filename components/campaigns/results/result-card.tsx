@@ -1,13 +1,14 @@
 import { AlertCircle, UserPen } from "lucide-react";
 import Link from "next/link";
 import { DataIssueChips } from "@/components/status/data-issue-chips";
-import { NeedsReviewBadge } from "@/components/status/status-badges";
+import { InOtherCampaignBadge, NeedsReviewBadge } from "@/components/status/status-badges";
 import type { CampaignResultRow } from "@/lib/data/campaign-results";
 import { cn } from "@/lib/utils/cn";
 
 /** Compact profile card for the results board. */
 export function ResultCard({ row }: { row: CampaignResultRow }) {
   const requiredOk = row.requiredMet === row.requiredTotal;
+  const excluded = row.excludedBy.length > 0 && !row.override;
   return (
     <div className="flex flex-col gap-2">
       <div className="min-w-0">
@@ -48,9 +49,10 @@ export function ResultCard({ row }: { row: CampaignResultRow }) {
           </div>
         ) : null}
       </dl>
-      {row.flags.length || row.needsReview || row.override ? (
+      {row.flags.length || row.needsReview || row.override || excluded ? (
         <div className="flex flex-wrap items-center gap-1.5">
           {row.needsReview ? <NeedsReviewBadge /> : null}
+          {excluded ? <InOtherCampaignBadge campaigns={row.excludedBy} /> : null}
           {row.flags.length ? <DataIssueChips issues={row.flags} /> : null}
           {row.override ? (
             <span

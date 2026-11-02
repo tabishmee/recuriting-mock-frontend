@@ -12,7 +12,10 @@ import type { EvaluationContext, MatchSummary, Outcome, ProfileEvaluation } from
  *   three-valued AND/OR. Fail → Not Currently Qualified. Missing → Possible
  *   Match flagged for review.
  * - Preferred score: share of Preferred rules that pass. At or above the
- *   threshold → Strong Match, otherwise Possible Match.
+ *   threshold → Strong Match, otherwise Possible Match. With
+ *   `includeMissing`, a Preferred value that is blank in the data counts as
+ *   met, so incomplete profiles can still reach Strong Match. Missing Required
+ *   values are unaffected: they still mean Possible Match + review.
  * - A profile without a usable email is never contactable → NCQ.
  */
 export function evaluateProfile(
@@ -28,7 +31,11 @@ export function evaluateProfile(
   const requiredUnits = requiredTree.children.map((child) => resolveNode(child, outcomes));
 
   const preferredRules = flattenRules(criteria).filter((rule) => rule.importance === "preferred");
-  const preferredMet = preferredRules.filter((rule) => outcomes[rule.id] === "pass").length;
+  const preferredPassed = preferredRules.filter((rule) => outcomes[rule.id] === "pass").length;
+  const preferredAssumed = context.includeMissing
+    ? preferredRules.filter((rule) => outcomes[rule.id] === "missing").length
+    : 0;
+  const preferredMet = preferredPassed + preferredAssumed;
   const preferredPct = preferredRules.length
     ? Math.round((preferredMet / preferredRules.length) * 100)
     : 100;
@@ -40,6 +47,7 @@ export function evaluateProfile(
     requiredMet: requiredUnits.filter((outcome) => outcome === "pass").length,
     requiredTotal: requiredUnits.length,
     preferredMet,
+    preferredAssumed,
     preferredTotal: preferredRules.length,
     preferredPct,
     outcomes,
@@ -64,6 +72,7 @@ export function summarizeEvaluations(evaluations: ProfileEvaluation[]): MatchSum
     ncq: 0,
     review: 0,
     requiredPass: 0,
+    excluded: 0,
   };
   for (const evaluation of evaluations) {
     summary[evaluation.status] += 1;
