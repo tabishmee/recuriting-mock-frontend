@@ -1,30 +1,58 @@
+import { Info } from "lucide-react";
 import type { Metadata } from "next";
 import { DEFAULT_PAGE_SIZE } from "@/config/constants";
+import { ServiceUnavailable } from "@/components/feedback/service-unavailable";
 import { PageHeader } from "@/components/layout/page-header";
-import { RunSyncButton } from "@/components/sync-logs/run-sync-button";
-import { RunsTable } from "@/components/sync-logs/runs-table";
-import { getRun, listRuns } from "@/lib/data/runs";
-import { parseRunQuery, parseSelectedId } from "@/lib/schemas/queries";
+import { RunSyncButton } from "@/components/sync/run-sync-button";
+import { SyncLivePoller } from "@/components/sync/sync-live-poller";
+import { SyncOverview } from "@/components/sync/sync-overview";
+import { SyncRunsTable } from "@/components/sync/sync-runs-table";
+import { getCurrentUser } from "@/lib/auth/current-user";
+import { getSyncRun, getSyncRuns, getSyncStatus, isSyncServiceUp } from "@/lib/data/sync";
+import { parseSelectedId, parseSyncRunQuery } from "@/lib/schemas/queries";
 
 export const metadata: Metadata = { title: "Sync & Logs" };
 
 export default async function SyncLogsPage({ searchParams }: PageProps<"/sync-logs">) {
   const params = await searchParams;
-  const query = parseRunQuery(params);
+  const query = parseSyncRunQuery(params);
   const selectedId = parseSelectedId(params, "run");
-  const [page, selectedRun] = await Promise.all([
-    listRuns({ ...query, pageSize: DEFAULT_PAGE_SIZE }),
-    selectedId ? getRun(selectedId) : Promise.resolve(null),
-  ]);
+
+  let data;
+  try {
+    data = await Promise.all([
+      getSyncStatus(),
+      getSyncRuns({ ...query, pageSize: DEFAULT_PAGE_SIZE }),
+      selectedId ? getSyncRun(selectedId) : Promise.resolve(null),
+      getCurrentUser(),
+    ]);
+  } catch (error) {
+    if (!(await isSyncServiceUp())) return <ServiceUnavailable what="Sync logs" />;
+    throw error;
+  }
+  const [status, page, selected, user] = data;
+  const locked = !status.controls.enabled;
+  const lockedReason = locked ? "Syncing from the dashboard is turned off for now" : undefined;
 
   return (
     <>
       <PageHeader
         title="Sync & Logs"
-        description="Every Zoho Analytics sync and matching run. Open a run to see record-level errors."
-        actions={<RunSyncButton />}
+        description="Zoho Analytics syncs: run one now, preview what would change, or let the schedule run it in the background."
+        actions={<RunSyncButton running={Boolean(status.running)} canRun={user.role !== "viewer"} disabledReason={lockedReason} />}
       />
-      <RunsTable page={page} sort={query.sort} selectedRun={selectedRun} />
+      {locked ? (
+        <p className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-surface-muted px-4 py-3 text-sm text-ink-muted">
+          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>
+            Syncing and scheduling from the dashboard are turned off for now. Syncs are run on the server, and every run still
+            shows up below.
+          </span>
+        </p>
+      ) : null}
+      <SyncLivePoller running={Boolean(status.running)} />
+      <SyncOverview status={status} canEditSchedule={!locked && user.role === "admin"} lockedReason={lockedReason} />
+      <SyncRunsTable page={page} selected={selected} />
     </>
   );
 }

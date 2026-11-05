@@ -3,35 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 // Repositories mark reads as request-time via next/server; outside Next it's a no-op.
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 
-const { getProfiles } = await import("./profiles");
 const { getCampaign, listCampaigns, saveCampaign, setResultOverride, updateCampaignStatus } = await import("./campaigns");
 const { estimateMatching, getCampaignBoard, getCampaignResults } = await import("./campaign-results");
 const { getFilterableFields, inviteUser, setFieldFilterable } = await import("./settings");
 const { authenticate, changePassword, getCredentialState, issueTemporaryPassword } = await import("./auth");
 const { DEFAULT_ADMIN } = await import("@/config/auth");
-
-const noFilters = { state: [], profileStatus: [], initialClient: [], services: [], dataIssues: [] };
-
-describe("profiles repository", () => {
-  it("returns one page and the total, never the full table", async () => {
-    const page = await getProfiles({ page: 2, pageSize: 50, filters: noFilters, sort: null });
-    expect(page.rows).toHaveLength(50);
-    expect(page.total).toBe(2000);
-    expect(page.page).toBe(2);
-  });
-
-  it("applies structured filters and sorting", async () => {
-    const page = await getProfiles({
-      page: 1,
-      pageSize: 50,
-      filters: { ...noFilters, state: ["TX"], services: ["Roofing"] },
-      sort: { id: "numberOfEmployees", desc: true },
-    });
-    expect(page.rows.every((row) => row.state === "TX")).toBe(true);
-    const sizes = page.rows.flatMap((row) => (row.numberOfEmployees === null ? [] : [row.numberOfEmployees]));
-    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
-  });
-});
 
 describe("campaign matching", () => {
   it("gives the live estimate and the results the same counts", async () => {

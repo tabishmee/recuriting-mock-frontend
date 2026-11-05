@@ -1,55 +1,66 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { CLIENTS, DATA_ISSUES, PROFILE_STATUSES } from "@/config/constants";
+import { useMemo } from "react";
+import { DATA_ISSUES } from "@/config/constants";
 import { DataTable } from "@/components/data-table/data-table";
 import { FacetFilter, ResetFilters } from "@/components/data-table/facet-filter";
-import type { ProfileListItem } from "@/lib/data/profiles";
-import type { Page, SortParam } from "@/lib/types";
-import { toOptions } from "@/lib/utils/enum";
-import { PROFILE_COLUMNS, PROFILE_DEFAULT_HIDDEN } from "./profile-columns";
+import { SearchFilter } from "@/components/data-table/search-filter";
+import type { SelectOption } from "@/components/ui/select";
+import type { AdvancedFilter, Page, ProfileColumn, ProfileFilterOptions, ProfileRow, SortParam } from "@/lib/types";
+import { ActiveFilterChips } from "./advanced-filters/active-filter-chips";
+import { AdvancedFiltersSheet } from "./advanced-filters/advanced-filters-sheet";
+import { buildProfileColumns, PROFILE_DEFAULT_COLUMNS, PROFILE_MAX_COLUMNS } from "./profile-columns";
 
-const FILTER_PARAMS = ["state", "profileStatus", "initialClient", "services", "dataIssues"];
+const FILTER_PARAMS = ["search", "status", "state", "initialClient", "services", "employees", "country", "dataIssues", "filters"];
+const COLUMN_PREFERENCES = { storageKey: "profiles.columns.v1", defaults: PROFILE_DEFAULT_COLUMNS, max: PROFILE_MAX_COLUMNS };
 
-const STATUS_OPTIONS = toOptions(PROFILE_STATUSES);
-const CLIENT_OPTIONS = toOptions(CLIENTS);
-const SERVICE_OPTIONS = [
-  { value: "Roofing", label: "Roofing" },
-  { value: "GC", label: "GC" },
-];
-const ISSUE_OPTIONS = [
-  { value: "any", label: "Any issue" },
-  { value: "none", label: "No issues" },
-  ...toOptions(DATA_ISSUES),
-];
+const withCounts = (facet: ProfileFilterOptions["status"], label = (value: string) => value): SelectOption[] =>
+  facet.map(({ value, count }) => ({ value, label: label(value), count }));
 
-type ProfilesTableProps = { page: Page<ProfileListItem>; sort: SortParam; stateOptions: string[] };
+type ProfilesTableProps = {
+  page: Page<ProfileRow>;
+  sort: SortParam;
+  options: ProfileFilterOptions;
+  catalog: ProfileColumn[];
+  advanced: AdvancedFilter[];
+};
 
-export function ProfilesTable({ page, sort, stateOptions }: ProfilesTableProps) {
+export function ProfilesTable({ page, sort, options, catalog, advanced }: ProfilesTableProps) {
   const router = useRouter();
+  const columns = useMemo(() => buildProfileColumns(catalog), [catalog]);
+  const issueOptions: SelectOption[] = [
+    { value: "any", label: "Any issue" },
+    { value: "none", label: "No issues" },
+    ...withCounts(options.dataIssues, (value) => DATA_ISSUES[value as keyof typeof DATA_ISSUES] ?? value),
+  ];
+
   return (
     <DataTable
       label="Profiles"
-      columns={PROFILE_COLUMNS}
+      columns={columns}
       data={page.rows}
       total={page.total}
       page={page.page}
       pageSize={page.pageSize}
       sort={sort}
       getRowId={(row) => row.id}
-      initialHidden={PROFILE_DEFAULT_HIDDEN}
+      columnPreferences={COLUMN_PREFERENCES}
       onRowClick={(row) => router.push(`/profiles/${row.id}`)}
-      emptyMessage="No profiles match these filters."
+      emptyMessage="No profiles match this search and these filters."
       toolbar={
         <>
-          <FacetFilter param="state" label="State" options={toOptions(stateOptions)} />
-          <FacetFilter param="profileStatus" label="Profile status" options={STATUS_OPTIONS} />
-          <FacetFilter param="initialClient" label="Initial client" options={CLIENT_OPTIONS} />
-          <FacetFilter param="services" label="Services" options={SERVICE_OPTIONS} />
-          <FacetFilter param="dataIssues" label="Data issues" options={ISSUE_OPTIONS} />
+          <SearchFilter placeholder="Search name, email, city, owner…" />
+          <FacetFilter param="status" label="Status" options={withCounts(options.status)} />
+          <FacetFilter param="state" label="State" options={withCounts(options.state)} />
+          <FacetFilter param="initialClient" label="Initial client" options={withCounts(options.initialClient)} />
+          <FacetFilter param="services" label="Services" options={withCounts(options.services)} />
+          <FacetFilter param="dataIssues" label="Data issues" options={issueOptions} />
           <ResetFilters params={FILTER_PARAMS} />
         </>
       }
+      toolbarEnd={<AdvancedFiltersSheet catalog={catalog} applied={advanced} />}
+      toolbarBottom={<ActiveFilterChips catalog={catalog} applied={advanced} />}
     />
   );
 }

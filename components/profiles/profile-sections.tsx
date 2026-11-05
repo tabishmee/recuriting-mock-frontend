@@ -1,46 +1,14 @@
-import { Briefcase, Building2, ShieldCheck, Umbrella, UserRound } from "lucide-react";
-import { CLIENTS } from "@/config/constants";
-import { Badge } from "@/components/ui/badge";
-import type { Profile } from "@/lib/types";
-import { referenceYear } from "@/lib/utils/clock";
-import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
+import { Briefcase, Building2, Cpu, Handshake, MapPin, ShieldCheck, Target, Umbrella } from "lucide-react";
 import { DetailSection } from "@/components/display/detail-section";
+import { Badge } from "@/components/ui/badge";
+import type { ProfileDetail } from "@/lib/types";
+import { CountyCoverage } from "./county-coverage";
+import { ProfileOwnersCard } from "./profile-owners";
+import { chips, clientStatusList, emailLink, phoneLink, shortService, websiteLink } from "./profile-values";
 
-const yesNo = (value: boolean | null) => (value === null ? null : value ? "Yes" : "No");
-
-function chips(values: readonly string[], tone: "outline" | "accent" = "outline") {
-  if (!values.length) return null;
-  return (
-    <span className="flex flex-wrap gap-1">
-      {values.map((value) => (
-        <Badge key={value} tone={tone}>
-          {value}
-        </Badge>
-      ))}
-    </span>
-  );
-}
-
-/** The grouped read-only sections of a profile detail page. */
-export function ProfileSections({ profile }: { profile: Profile }) {
-  const yearsInBusiness = profile.yearFounded === null ? null : referenceYear() - profile.yearFounded;
-  const serviceFlags = (
-    [
-      ["GC", profile.servicesGC],
-      ["Water Mitigation", profile.servicesWaterMitigation],
-      ["Roofing", profile.servicesRoofing],
-      ["Boardup & Tarping", profile.servicesBoardupTarping],
-      ["Contents", profile.servicesContents],
-      ["Fire & Smoke", profile.servicesFireSmoke],
-      ["Mold", profile.servicesMold],
-      ["Plumbing", profile.servicesPlumbing],
-      ["Tree Removal", profile.servicesTreeRemoval],
-    ] as const
-  ).flatMap(([label, enabled]) => (enabled ? [label] : []));
-  const compliance = CLIENTS.flatMap((client) => {
-    const status = profile.clientCompliance[client];
-    return status ? [{ client, status }] : [];
-  });
+/** The grouped, read-only sections of a synced profile. */
+export function ProfileSections({ profile }: { profile: ProfileDetail }) {
+  const { company, location, contact, services, clients, compliance, insurance, technology, manufacturers, recruiting } = profile;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -48,69 +16,105 @@ export function ProfileSections({ profile }: { profile: Profile }) {
         title="Company"
         icon={Building2}
         items={[
-          { label: "Legal company name", value: profile.legalCompanyName, wide: true },
-          { label: "DBA", value: profile.dba },
-          { label: "Profile group", value: profile.profileGroup },
-          { label: "Year founded", value: profile.yearFounded },
-          { label: "Years in business", value: yearsInBusiness },
-          { label: "Employees", value: formatNumber(profile.numberOfEmployees) },
-          { label: "Website", value: profile.website },
+          { label: "Legal company name", value: company.legalName, wide: true },
+          { label: "DBA", value: company.dba },
+          { label: "Profile group", value: company.profileGroup },
+          { label: "Year founded", value: company.yearFounded },
+          { label: "Years in business", value: company.yearsInBusiness },
+          { label: "Employees", value: company.employees },
+          { label: "Website", value: websiteLink(company.website), wide: true },
         ]}
       />
       <DetailSection
-        title="Contact"
-        icon={UserRound}
+        title="Contact & location"
+        icon={MapPin}
         items={[
-          { label: "POC name", value: profile.pocName },
-          { label: "Business phone", value: profile.businessPhone },
-          { label: "Credentialing email", value: profile.credentialingEmail, wide: true },
-          { label: "Address", value: profile.address, wide: true },
-          { label: "City", value: profile.city },
-          { label: "State/Province", value: profile.state },
-          { label: "Zip/Postal code", value: profile.zip },
-          { label: "County by zip", value: profile.countyByZip },
-          { label: "State by zip", value: profile.stateByZip },
-          { label: "Country", value: profile.country },
+          { label: "POC name", value: contact.pocName },
+          { label: "Business phone", value: phoneLink(contact.phone) },
+          { label: "Credentialing email", value: emailLink(contact.email), wide: true },
+          { label: "Address", value: location.address, wide: true },
+          { label: "City", value: location.city },
+          { label: "State/Province", value: location.state },
+          { label: "Zip/Postal code", value: location.zip },
+          { label: "Country", value: location.country },
+          { label: "State by zip", value: location.stateByZip?.replace(/;(?=\S)/g, "; "), wide: true },
+          { label: "County by zip", value: location.countyByZip ? <CountyCoverage text={location.countyByZip} /> : null, wide: true },
         ]}
       />
+      <div className="lg:col-span-2">
+        <ProfileOwnersCard owners={profile.owners} />
+      </div>
       <DetailSection
         title="Services"
         icon={Briefcase}
         items={[
-          { label: "Services performed", value: chips(profile.servicesPerformed, "accent"), wide: true },
-          { label: "Service flags", value: chips(serviceFlags), wide: true },
-          { label: "MSC strings", value: chips(profile.mscStrings), wide: true },
-          { label: "Xactimate address", value: profile.xactimateAddress },
-          { label: "Symbility ID", value: profile.symbilityId },
-          { label: "MICA ID", value: profile.micaId },
-          { label: "Uses MICA", value: yesNo(profile.usesMica) },
+          { label: "Services offered", value: chips(services.offered, "accent"), wide: true },
+          { label: "Offers emergency services", value: services.emergencyServices },
+          { label: `Services performed (${services.performed.length})`, value: chips(services.performed, "outline", shortService), wide: true },
+        ]}
+      />
+      <DetailSection
+        title="Clients & programs"
+        icon={Handshake}
+        items={[
+          { label: "Initial client", value: clients.initialClient },
+          { label: "Active clients", value: chips(clients.active, "accent"), wide: true },
+          { label: "Additional programs", value: chips(clients.additionalPrograms), wide: true },
+          { label: "Client compliance", value: clientStatusList(clients.compliance), wide: true },
+          { label: "Client insurance", value: clientStatusList(clients.insurance), wide: true },
         ]}
       />
       <DetailSection
         title="Compliance"
         icon={ShieldCheck}
         items={[
-          { label: "Initial client", value: profile.initialClient },
-          { label: "Background check", value: profile.backgroundCheckLevel },
-          { label: "Active clients", value: chips(profile.activeClients), wide: true },
-          ...compliance.map(({ client, status }) => ({ label: `${client} compliance`, value: status })),
-          { label: "Master Elite", value: yesNo(profile.masterElite) },
-          { label: "Platinum Preferred", value: yesNo(profile.platinumPreferred) },
-          { label: "Unique ID", value: profile.uniqueId },
-          { label: "Owens Corning ID", value: profile.uniqueIdOwensCorning },
-          { label: "Contractor Connection ID", value: profile.uniqueIdContractorConnection },
+          { label: "Background check level", value: compliance.backgroundCheckLevel },
+          { label: "Financial screen", value: compliance.financialScreenStatus },
+          { label: "Certifications submitted", value: chips(compliance.certifications), wide: true },
+          { label: "Licenses submitted", value: chips(compliance.licenses), wide: true },
         ]}
       />
       <DetailSection
         title="Insurance"
         icon={Umbrella}
         items={[
-          { label: "Client insurance status", value: profile.clientInsuranceStatus },
-          { label: "CPL expiration", value: profile.cplExpDate ? formatDate(profile.cplExpDate) : null },
-          { label: "GL policy limits", value: formatCurrency(profile.glPolicyLimits) },
-          { label: "AL policy limits", value: formatCurrency(profile.alPolicyLimits) },
-          { label: "UL policy limits", value: formatCurrency(profile.ulPolicyLimits) },
-          { label: "WC/EL policy limits", value: formatCurrency(profile.wcElPolicyLimits) },
+          { label: "AL policy limits", value: insurance.alLimits },
+          { label: "GL policy limits", value: insurance.glLimits },
+          { label: "UL policy limits", value: insurance.ulLimits },
+          { label: "WC/EL policy limits", value: insurance.wcElLimits },
+          {
+            label: "CPL expiry date",
+            value: insurance.cplExpDate ? (
+              <span className="inline-flex items-center gap-2">
+                {insurance.cplExpDate}
+                {insurance.cplExpired ? <Badge tone="danger">Expired</Badge> : null}
+              </span>
+            ) : null,
+          },
+        ]}
+      />
+      <DetailSection
+        title="Software & IDs"
+        icon={Cpu}
+        items={[
+          { label: "Xactimate address", value: technology.xactimateAddress },
+          { label: "Symbility ID", value: technology.symbilityId },
+          { label: "MICA ID", value: technology.micaId },
+          { label: "Uses MICA", value: technology.usesMica },
+          { label: "Software platforms", value: chips(technology.platforms), wide: true },
+          { label: "GAF unique ID", value: manufacturers.gafUniqueId },
+          { label: "GAF Master Elite", value: manufacturers.gafMasterElite },
+          { label: "Owens Corning unique ID", value: manufacturers.owensCorningUniqueId },
+          { label: "Owens Corning Platinum Preferred", value: manufacturers.owensCorningPlatinumPreferred },
+          { label: "Contractor Connection unique ID", value: manufacturers.contractorConnectionUniqueId, wide: true },
+        ]}
+      />
+      <DetailSection
+        title="Recruiting"
+        icon={Target}
+        items={[
+          { label: "Areas of need", value: chips(recruiting.areasOfNeed), wide: true },
+          { label: "Not interested in", value: chips(recruiting.notInterestedIn), wide: true },
         ]}
       />
     </div>

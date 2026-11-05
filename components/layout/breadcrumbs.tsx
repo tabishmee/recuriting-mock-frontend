@@ -7,7 +7,7 @@ import { SCOPED_SEGMENT_LABELS, SEGMENT_LABELS } from "@/config/navigation";
 
 /** Labels for dynamic segments, keyed by the parent segment. */
 const DYNAMIC_LABELS: Record<string, (segment: string) => string> = {
-  profiles: (id) => id,
+  profiles: () => "Profile",
   campaigns: () => "Campaign",
   "filter-presets": () => "Preset",
 };

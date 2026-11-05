@@ -72,7 +72,7 @@ export function DataTableBody<TData extends RowData>({
                 <TableRow
                   data-state={expanded ? "selected" : undefined}
                   onClick={onRowClick ? (event) => !isFromControl(event) && onRowClick(row.original) : undefined}
-                  className={cn("hover:bg-surface-muted", onRowClick && "cursor-pointer")}
+                  className={cn("group/row hover:bg-surface-muted", onRowClick && "cursor-pointer")}
                 >
                   {row.getVisibleCells().map((cell) => {
                     const meta = cell.column.columnDef.meta;

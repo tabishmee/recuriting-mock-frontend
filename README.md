@@ -80,6 +80,27 @@ A few supporting tokens (`--surface-muted`, `--surface-sunken`, `--ink-subtle`, 
 
 Type: Inter via `next/font`, tabular numbers on counts and tables; page title 24px, section 16px, body 14px, meta 12px. Radius: 8px cards and inputs, 6px badges. Table rows are 44px.
 
+## Profiles come from the API
+
+The Profiles list and detail pages read real synced data from `recruiting-backend` (Zoho Analytics → Neon Postgres). Everything else still runs on mock data.
+
+- `lib/api/client.ts` is a small fetch client with request/response interceptors, error mapping (`ApiError`) and zod-validated responses. `lib/api/server.ts` configures it (API key, request id, 15 s timeout, slow-call warnings) and is server-only, so the key never reaches the browser.
+- `lib/api/profiles.ts` defines the endpoints; `lib/data/profiles.ts` is still the only thing pages call.
+- Settings: `API_BASE_URL` (default `http://localhost:4000/api/v1`) and `API_KEY` (only when the backend requires one). Set both in the deployment environment, not in committed files.
+- Run the backend (`npm run dev` in `recruiting-backend`) before opening the Profiles page locally.
+- **Columns:** the picker lists every column from `GET /profiles/columns`; up to 7 are shown at once (plus Profile). The choice is remembered per browser (`localStorage`, `profiles.columns.v1`).
+- **Advanced filters:** the right-hand panel filters on any column (value lists load on demand through a server action). Applied filters live in the URL as `?filters=[...]` and show as removable chips.
+- **Caching:** profile data functions use `"use cache"` (pages about a minute, reference data a few minutes); the backend caches too.
+
+## Sync & Logs comes from the API
+
+The Sync & Logs page shows real Zoho syncs from `recruiting-backend` (`lib/api/sync.ts`, `lib/data/sync.ts`, `components/sync/`):
+
+- **Run sync** starts a sync or a preview (nothing saved) in the background on the server; viewers can't start one.
+- **Schedule** (admins): daily or weekly at a time and time zone, switched on and off from the card. The server runs it, even when nobody is signed in.
+- While a sync runs the page refreshes every 3 seconds to show its progress, and the top bar shows "Syncing…".
+- The campaign Logs tab and the Overview still use demo matching runs.
+
 ## Swapping the mock repositories for the real API
 
 Components and pages only import from `lib/data/*` (reads) and `lib/actions/*` (writes). They never import `lib/mock`.

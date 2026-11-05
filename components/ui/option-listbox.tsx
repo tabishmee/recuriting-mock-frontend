@@ -112,6 +112,9 @@ export function OptionListbox({ options, value, onToggle, searchable, label }: O
             >
               <CheckboxMark checked={selected} />
               <span className="truncate">{option.label}</span>
+              {option.count !== undefined ? (
+                <span className="ml-auto pl-2 text-xs text-ink-muted tabular-nums">{option.count.toLocaleString("en-US")}</span>
+              ) : null}
             </li>
           );
         })}

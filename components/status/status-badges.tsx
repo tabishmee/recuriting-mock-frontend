@@ -77,15 +77,22 @@ export function RunStatusBadge({ status, compact = false }: { status: RunStatus;
   );
 }
 
-const PROFILE_TONE: Record<ProfileStatus, BadgeTone> = {
+// Covers the demo statuses and the ones synced from Zoho; anything else is outlined.
+const PROFILE_TONE: Record<string, BadgeTone> = {
   Active: "accent",
   Onboarding: "neutral",
-  Deactivated: "ncq",
+  OnBoarding: "neutral",
+  "App in Process": "neutral",
+  "Action Needed": "possible",
   "Non-Completer": "possible",
+  "Non-Starter": "ncq",
+  Deactivated: "ncq",
   "Do Not Contact": "danger",
   "Pending Review": "outline",
+  "Not Submitted": "outline",
 };
 
-export function ProfileStatusBadge({ status }: { status: ProfileStatus }) {
-  return <Badge tone={PROFILE_TONE[status]}>{status}</Badge>;
+export function ProfileStatusBadge({ status }: { status: ProfileStatus | string | null }) {
+  if (!status) return <span className="text-ink-subtle">—</span>;
+  return <Badge tone={PROFILE_TONE[status] ?? "outline"}>{status}</Badge>;
 }

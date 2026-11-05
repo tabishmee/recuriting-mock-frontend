@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { CampaignFilters, ProfileFilters, RunFilters } from "@/lib/types";
 import { campaignStatusSchema, campaignTypeSchema, matchStatusSchema } from "./campaign";
-import { clientSchema, dataIssueSchema, profileStatusSchema } from "./profile";
+import { advancedFilterSchema } from "./profile-api";
+import { dataIssueFilterSchema, profileServiceSchema } from "./profile";
 import { runStatusSchema, runTypeSchema } from "./run";
 
 /**
@@ -45,12 +46,23 @@ function baseQuery(params: RawParams) {
   return { page: pageSchema.parse(first(params.page)), sort: sortSchema.parse(first(params.sort) ?? null) };
 }
 
+const filterValue = z.string().trim().min(1).max(120);
+
 const profileFilterQuery = z.object({
-  state: csv(z.string().min(1)),
-  profileStatus: csv(profileStatusSchema),
-  initialClient: csv(clientSchema),
-  services: csv(z.enum(["Roofing", "GC"])),
-  dataIssues: csv(z.union([dataIssueSchema, z.literal("any"), z.literal("none")])),
+  search: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .catch(undefined)
+    .transform((value) => value || undefined),
+  status: csv(filterValue),
+  state: csv(filterValue),
+  initialClient: csv(filterValue),
+  country: csv(filterValue),
+  employees: csv(filterValue),
+  services: csv(profileServiceSchema),
+  dataIssues: csv(dataIssueFilterSchema),
 }) satisfies z.ZodType<ProfileFilters, unknown>;
 
 const campaignFilterQuery = z.object({
@@ -63,8 +75,40 @@ const runFilterQuery = z.object({
   status: csv(runStatusSchema),
 }) satisfies z.ZodType<RunFilters, unknown>;
 
+/** Advanced filters from `?filters=[...]`. Anything malformed is dropped rather than failing the page. */
+export function parseAdvancedFilters(raw: string | undefined) {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.flatMap((item) => {
+          const filter = advancedFilterSchema.safeParse({ values: [], ...(typeof item === "object" ? item : {}) });
+          return filter.success ? [filter.data] : [];
+        })
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export function parseProfileQuery(params: RawParams) {
-  return { ...baseQuery(params), filters: profileFilterQuery.parse(flatten(params)) };
+  const { page, sort } = baseQuery(params);
+  return {
+    page,
+    sort: sort && /^[A-Za-z0-9]+$/.test(sort.id) ? sort : null,
+    filters: profileFilterQuery.parse(flatten(params)),
+    advanced: parseAdvancedFilters(first(params.filters)),
+  };
+}
+
+const syncRunFilterQuery = z.object({
+  status: csv(z.enum(["running", "succeeded", "failed"])),
+  trigger: csv(z.enum(["manual", "schedule", "cli"])),
+  mode: csv(z.enum(["sync", "dry_run"])),
+});
+
+export function parseSyncRunQuery(params: RawParams) {
+  return { page: pageSchema.parse(first(params.page)), filters: syncRunFilterQuery.parse(flatten(params)) };
 }
 
 export function parseCampaignQuery(params: RawParams) {

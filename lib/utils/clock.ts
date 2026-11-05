@@ -12,3 +12,8 @@ export function now(): Date {
 export function referenceYear(): number {
   return now().getUTCFullYear();
 }
+
+/** The real wall clock, for synced (non-demo) data. Server components only, after `connection()`. */
+export function realNow(): Date {
+  return new Date();
+}

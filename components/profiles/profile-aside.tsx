@@ -1,10 +1,10 @@
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
-import Link from "next/link";
+import { AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
 import { DATA_ISSUES } from "@/config/constants";
-import { MatchStatusBadge } from "@/components/status/status-badges";
+import { profileGorillaUrl } from "@/config/integrations";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { ProfileCampaignMembership } from "@/lib/data/profiles";
-import type { DataIssue } from "@/lib/types";
+import type { DataIssue, ProfileDetail } from "@/lib/types";
+import { realNow } from "@/lib/utils/clock";
+import { formatDate, formatRelative } from "@/lib/utils/format";
 
 export function DataQualityCard({ issues }: { issues: DataIssue[] }) {
   return (
@@ -35,34 +35,43 @@ export function DataQualityCard({ issues }: { issues: DataIssue[] }) {
   );
 }
 
-export function ProfileCampaignsCard({ memberships }: { memberships: ProfileCampaignMembership[] }) {
+/** Where the record came from and when it last changed. */
+export function RecordCard({ profile }: { profile: ProfileDetail }) {
+  const rows = [
+    {
+      label: "Profile ID",
+      value: (
+        <a
+          href={profileGorillaUrl(profile.id)}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open in ProfileGorilla"
+          className="inline-flex items-start gap-1 font-mono text-xs break-all text-accent underline-offset-2 hover:underline"
+        >
+          {profile.id}
+          <ExternalLink aria-hidden className="mt-px size-3 shrink-0" />
+        </a>
+      ),
+    },
+    { label: "Modified in Zoho", value: formatDate(profile.modifiedAt) },
+    { label: "Last changed here", value: formatRelative(profile.syncedAt, realNow()) },
+    { label: "Source", value: "Zoho Analytics · Prospect List" },
+  ];
   return (
     <Card>
       <CardHeader className="pb-2">
-        <div>
-          <CardTitle>Campaigns</CardTitle>
-          <CardDescription>Campaigns where this profile currently qualifies.</CardDescription>
-        </div>
+        <CardTitle>Record</CardTitle>
       </CardHeader>
-      {memberships.length ? (
-        <ul className="divide-y divide-border border-t border-border">
-          {memberships.map((membership) => (
-            <li key={membership.campaignId}>
-              <Link
-                href={`/campaigns/${membership.campaignId}/results`}
-                className="flex flex-col gap-1.5 px-5 py-3 transition-colors duration-150 hover:bg-surface-muted"
-              >
-                <span className="text-sm font-medium text-ink">{membership.campaignName}</span>
-                <MatchStatusBadge status={membership.status} needsReview={membership.needsReview} />
-              </Link>
-            </li>
+      <CardContent>
+        <dl className="space-y-2.5 text-sm">
+          {rows.map((row) => (
+            <div key={row.label}>
+              <dt className="text-xs text-ink-muted">{row.label}</dt>
+              <dd className="mt-0.5 text-ink">{row.value}</dd>
+            </div>
           ))}
-        </ul>
-      ) : (
-        <CardContent>
-          <p className="text-sm text-ink-muted">Not a match in any campaign right now.</p>
-        </CardContent>
-      )}
+        </dl>
+      </CardContent>
     </Card>
   );
 }

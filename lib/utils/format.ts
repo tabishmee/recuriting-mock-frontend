@@ -1,20 +1,32 @@
-import { UTCDate } from "@date-fns/utc";
-import { format, formatDistanceStrict } from "date-fns";
+import { formatDistanceStrict } from "date-fns";
 import { now } from "./clock";
 
-/** All dates render in UTC so server and client output match during hydration. */
-const utc = (value: string | Date) => new UTCDate(value);
+// Intl with a fixed UTC zone: server and browser render the same text, and formatting never reads the clock
+// (which Next.js forbids while prerendering).
+const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
 
 export function formatDate(value: string | null): string {
-  return value ? format(utc(value), "MMM d, yyyy") : "—";
+  return value ? dateFormat.format(new Date(value)) : "—";
 }
 
 export function formatDateTime(value: string | null): string {
-  return value ? format(utc(value), "MMM d, yyyy · HH:mm 'UTC'") : "—";
+  if (!value) return "—";
+  const date = new Date(value);
+  return `${dateFormat.format(date)} · ${timeFormat.format(date)} UTC`;
 }
 
-export function formatRelative(value: string | null): string {
-  return value ? formatDistanceStrict(utc(value), utc(now()), { addSuffix: true }) : "Never";
+/** Relative to the demo clock by default; pass `realNow()` for synced data. */
+export function formatRelative(value: string | null, from: Date = now()): string {
+  return value ? formatDistanceStrict(new Date(value), from, { addSuffix: true }) : "Never";
+}
+
+/** "Fri, Nov 6 · 02:00 EST" in the given IANA time zone. */
+export function formatInZone(value: string, timeZone: string): string {
+  const date = new Date(value);
+  const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone }).format(date);
+  const time = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short", timeZone }).format(date);
+  return `${day} · ${time}`;
 }
 
 export function formatDuration(ms: number): string {

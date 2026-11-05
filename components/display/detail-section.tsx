@@ -1,10 +1,12 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LongText } from "./long-text";
+import { LONG_TEXT_CHARS } from "./long-text-limit";
 
 export type DetailItem = { label: string; value: ReactNode; wide?: boolean };
 
-/** A titled card of label/value pairs. Empty values render as an em dash. */
+/** A titled card of label/value pairs. Empty values render as an em dash; long text gets "See more". */
 export function DetailSection({ title, icon: Icon, items }: { title: string; icon: LucideIcon; items: DetailItem[] }) {
   return (
     <Card>
@@ -22,6 +24,8 @@ export function DetailSection({ title, icon: Icon, items }: { title: string; ico
               <dd className="mt-0.5 text-sm break-words text-ink tabular-nums">
                 {item.value === null || item.value === undefined || item.value === "" ? (
                   <span className="text-ink-subtle">—</span>
+                ) : typeof item.value === "string" && item.value.length > LONG_TEXT_CHARS ? (
+                  <LongText label={item.label} text={item.value} />
                 ) : (
                   item.value
                 )}

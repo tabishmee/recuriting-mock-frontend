@@ -8,6 +8,7 @@ import {
   INSURANCE_STATUSES,
   PROFILE_GROUPS,
   PROFILE_STATUSES,
+  SERVICES,
 } from "@/config/constants";
 import { keysOf } from "@/lib/utils/enum";
 
@@ -74,11 +75,19 @@ export const profileSchema = z.object({
   lastSyncedAt: z.string(),
 });
 
-/** Structured filters for the profile browser. No free-text search by design. */
+export const profileServiceSchema = z.enum(SERVICES);
+export const dataIssueFilterSchema = z.union([dataIssueSchema, z.literal("any"), z.literal("none")]);
+
+/** Filters for the synced-profile browser (values come from the API's filter options). */
 export const profileFiltersSchema = z.object({
+  search: z.string().optional(),
+  /** JSON-encoded advanced filters, passed through to the API as-is. */
+  filters: z.string().optional(),
+  status: z.array(z.string()),
   state: z.array(z.string()),
-  profileStatus: z.array(profileStatusSchema),
-  initialClient: z.array(clientSchema),
-  services: z.array(z.enum(["Roofing", "GC"])),
-  dataIssues: z.array(z.union([dataIssueSchema, z.literal("any"), z.literal("none")])),
+  initialClient: z.array(z.string()),
+  country: z.array(z.string()),
+  employees: z.array(z.string()),
+  services: z.array(profileServiceSchema),
+  dataIssues: z.array(dataIssueFilterSchema),
 });

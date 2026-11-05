@@ -6,7 +6,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils/cn";
 import { controlClassName } from "./input";
 
-export type SelectOption = { value: string; label: string; description?: string };
+export type SelectOption = { value: string; label: string; description?: string; count?: number };
 export type SelectOptionGroup = { label: string; options: SelectOption[] };
 
 type SelectProps = Omit<ComponentProps<typeof SelectPrimitive.Root>, "children"> & {

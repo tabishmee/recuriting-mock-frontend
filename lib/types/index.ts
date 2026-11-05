@@ -39,6 +39,15 @@ import type {
 } from "@/lib/schemas/profile";
 import type { recordErrorSchema, runFiltersSchema, runSchema, runStatusSchema } from "@/lib/schemas/run";
 import type { searchBoxFormSchema, searchBoxSchema } from "@/lib/schemas/search-box";
+import type {
+  advancedFilterSchema,
+  columnOptionsSchema,
+  profileColumnSchema,
+  profileDetailSchema,
+  profileFilterOptionsSchema,
+  profileRowSchema,
+} from "@/lib/schemas/profile-api";
+import type { syncRunSchema, syncScheduleFormSchema, syncScheduleSchema, syncStatusSchema } from "@/lib/schemas/sync-api";
 import type { generalSettingsSchema, inviteUserSchema, roleSchema, userSchema } from "@/lib/schemas/settings";
 
 export type { CriteriaGroup, CriteriaNode, CriteriaRule } from "@/lib/schemas/criteria";
@@ -51,6 +60,21 @@ export type ProfileStatus = z.infer<typeof profileStatusSchema>;
 export type Client = z.infer<typeof clientSchema>;
 export type DataIssue = z.infer<typeof dataIssueSchema>;
 export type ProfileFilters = z.infer<typeof profileFiltersSchema>;
+export type ProfileRow = z.infer<typeof profileRowSchema>;
+
+// Zoho sync (from the API)
+export type SyncRun = z.infer<typeof syncRunSchema>;
+export type SyncSchedule = z.infer<typeof syncScheduleSchema>;
+export type SyncScheduleForm = z.infer<typeof syncScheduleFormSchema>;
+export type SyncStatus = z.infer<typeof syncStatusSchema>;
+export type SyncRunFilters = { status: SyncRun["status"][]; trigger: SyncRun["trigger"][]; mode: SyncRun["mode"][] };
+export type ProfileDetail = z.infer<typeof profileDetailSchema>;
+export type ProfileFilterOptions = z.infer<typeof profileFilterOptionsSchema>;
+export type ProfileColumn = z.infer<typeof profileColumnSchema>;
+export type ProfileColumnKind = ProfileColumn["kind"];
+export type ColumnOptions = z.infer<typeof columnOptionsSchema>;
+export type AdvancedFilter = z.infer<typeof advancedFilterSchema>;
+export type AdvancedFilterOp = AdvancedFilter["op"];
 export type FieldDefinition = z.infer<typeof fieldDefinitionSchema>;
 export type FieldType = z.infer<typeof fieldTypeSchema>;
 export type FieldValue = string | number | boolean | string[] | null;

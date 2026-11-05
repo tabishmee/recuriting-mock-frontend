@@ -1,20 +1,12 @@
 "use server";
 
 import { z } from "zod";
-import { getCurrentUser, requireAdmin } from "@/lib/auth/current-user";
+import { requireAdmin } from "@/lib/auth/current-user";
 import { issueTemporaryPassword } from "@/lib/data/auth";
-import { triggerSync } from "@/lib/data/runs";
 import { inviteUser, setFieldFilterable, updateGeneralSettings, updateUserRole } from "@/lib/data/settings";
 import { generalSettingsSchema, inviteUserSchema, updateUserRoleSchema } from "@/lib/schemas/settings";
-import type { ActionResult, GeneralSettings, InviteUserValues, Run, User } from "@/lib/types";
+import type { ActionResult, GeneralSettings, InviteUserValues, User } from "@/lib/types";
 import { fail, invalidateAll, ok, parseInput } from "./helpers";
-
-export async function runSyncAction(): Promise<ActionResult<Run>> {
-  const user = await getCurrentUser();
-  const run = await triggerSync(user.name);
-  invalidateAll();
-  return ok(run);
-}
 
 const ADMIN_ONLY = "Only administrators can change this.";
 

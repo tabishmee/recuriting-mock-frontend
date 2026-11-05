@@ -8,11 +8,14 @@ import { Button } from "./button";
 import { overlayClassName } from "./dialog";
 
 export const Sheet = SheetPrimitive.Root;
+export const SheetTrigger = SheetPrimitive.Trigger;
 
 type SheetContentProps = ComponentProps<typeof SheetPrimitive.Content> & {
   title: string;
   description?: string;
   headerMeta?: ReactNode;
+  /** Pinned below the scrolling body, e.g. Apply / Cancel. */
+  footer?: ReactNode;
 };
 
 /** Right-hand drawer for record details. */
@@ -21,6 +24,7 @@ export function SheetContent({
   title,
   description,
   headerMeta,
+  footer,
   children,
   ...props
 }: SheetContentProps) {
@@ -53,6 +57,7 @@ export function SheetContent({
           </SheetPrimitive.Close>
         </header>
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        {footer ? <footer className="flex items-center justify-end gap-2 border-t border-border px-6 py-3">{footer}</footer> : null}
       </SheetPrimitive.Content>
     </SheetPrimitive.Portal>
   );

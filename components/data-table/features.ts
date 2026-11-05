@@ -14,6 +14,8 @@ export type DataTableColumnMeta = {
   align?: "end";
   /** Label used by the column visibility menu. */
   label?: string;
+  /** Group heading in the column picker. */
+  section?: string;
   headClassName?: string;
   cellClassName?: string;
 };

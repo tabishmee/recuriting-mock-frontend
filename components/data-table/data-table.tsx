@@ -8,14 +8,16 @@ import {
   type SortingState,
   type Updater,
 } from "@tanstack/react-table";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import type { SortParam } from "@/lib/types";
+import { ColumnPicker } from "./column-picker";
 import { ColumnToggle } from "./column-toggle";
 import { DataTableBody } from "./data-table-body";
 import { dataTableFeatures, type DataTableColumn } from "./features";
 import { Pagination } from "./pagination";
 import { UrlStateProvider, useSharedUrlState } from "./url-state-context";
+import { useColumnPreferences, type ColumnPreferences } from "./use-column-preferences";
 
 export type DataTableProps<TData extends RowData> = {
   /** Must be referentially stable (module scope or useMemo). */
@@ -30,7 +32,11 @@ export type DataTableProps<TData extends RowData> = {
   /** Filters rendered on the left of the toolbar. */
   toolbar?: ReactNode;
   toolbarEnd?: ReactNode;
+  /** Full-width row under the toolbar, e.g. active filter chips. */
+  toolbarBottom?: ReactNode;
   initialHidden?: string[];
+  /** Remembered, capped column choice with a searchable picker (replaces `initialHidden`). */
+  columnPreferences?: ColumnPreferences;
   onRowClick?: (row: TData) => void;
   renderExpanded?: (row: TData) => ReactNode;
   emptyMessage: string;
@@ -58,7 +64,9 @@ function DataTableView<TData extends RowData>({
   getRowId,
   toolbar,
   toolbarEnd,
+  toolbarBottom,
   initialHidden = [],
+  columnPreferences,
   onRowClick,
   renderExpanded,
   emptyMessage,
@@ -66,8 +74,23 @@ function DataTableView<TData extends RowData>({
   showColumnToggle = true,
 }: DataTableProps<TData>) {
   const { setParams, isPending } = useSharedUrlState();
-  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(() =>
+  const [localVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(() =>
     Object.fromEntries(initialHidden.map((id) => [id, false])),
+  );
+  const hideableIds = useMemo(
+    () => columns.flatMap((column) => (column.enableHiding === false || !column.id ? [] : [column.id])),
+    [columns],
+  );
+  const preferences = useColumnPreferences(
+    columnPreferences ?? { storageKey: "", defaults: [], max: 0 },
+    hideableIds,
+  );
+  const columnVisibility = useMemo<ColumnVisibilityState>(
+    () =>
+      columnPreferences
+        ? Object.fromEntries(hideableIds.map((id) => [id, preferences.visible.includes(id)]))
+        : localVisibility,
+    [columnPreferences, hideableIds, preferences.visible, localVisibility],
   );
   const sorting: SortingState = sort ? [sort] : [];
 
@@ -95,13 +118,27 @@ function DataTableView<TData extends RowData>({
     <Card className="overflow-hidden">
       {hasToolbar ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2">{toolbar}</div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{toolbar}</div>
+          <div className="flex shrink-0 items-center gap-2 self-start">
             {toolbarEnd}
-            {showColumnToggle ? <ColumnToggle columns={table.getAllLeafColumns()} /> : null}
+            {showColumnToggle && columnPreferences ? (
+              <ColumnPicker
+                columns={table.getAllLeafColumns().flatMap((column) =>
+                  column.getCanHide()
+                    ? [{ id: column.id, label: column.columnDef.meta?.label ?? column.id, section: column.columnDef.meta?.section ?? "Columns" }]
+                    : [],
+                )}
+                visible={preferences.visible}
+                max={columnPreferences.max}
+                onChange={preferences.setVisible}
+                onReset={preferences.reset}
+              />
+            ) : null}
+            {showColumnToggle && !columnPreferences ? <ColumnToggle columns={table.getAllLeafColumns()} /> : null}
           </div>
         </div>
       ) : null}
+      {toolbarBottom}
       <DataTableBody
         table={table}
         label={label}
