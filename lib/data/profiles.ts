@@ -11,13 +11,18 @@ export type ProfileQuery = ProfileListParams;
 const PAGE_LIFE = { stale: 30, revalidate: 60, expire: 300 };
 const REFERENCE_LIFE = { stale: 60, revalidate: 300, expire: 3600 };
 
-/** One page of synced profiles, already searched, filtered and sorted by the API. */
-export async function getProfiles(query: ProfileQuery): Promise<Page<ProfileRow>> {
+/** One page of synced profiles, already searched, filtered and sorted by the API. Null when the API rejects the filters. */
+export async function getProfiles(query: ProfileQuery): Promise<Page<ProfileRow> | null> {
   "use cache";
   cacheLife(PAGE_LIFE);
   cacheTag("profiles");
-  const { data, meta } = await profilesApi.list(query);
-  return { rows: data, total: meta.total, page: meta.page, pageSize: meta.pageSize };
+  try {
+    const { data, meta } = await profilesApi.list(query);
+    return { rows: data, total: meta.total, page: meta.page, pageSize: meta.pageSize };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) return null;
+    throw error;
+  }
 }
 
 export async function getProfile(id: string): Promise<ProfileDetail | null> {
