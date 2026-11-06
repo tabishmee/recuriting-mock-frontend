@@ -1,6 +1,5 @@
-import { AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { DATA_ISSUES } from "@/config/constants";
-import { profileGorillaUrl } from "@/config/integrations";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DataIssue, ProfileDetail } from "@/lib/types";
 import { realNow } from "@/lib/utils/clock";
@@ -40,18 +39,7 @@ export function RecordCard({ profile }: { profile: ProfileDetail }) {
   const rows = [
     {
       label: "Profile ID",
-      value: (
-        <a
-          href={profileGorillaUrl(profile.id)}
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Open in ProfileGorilla"
-          className="inline-flex items-start gap-1 font-mono text-xs break-all text-accent underline-offset-2 hover:underline"
-        >
-          {profile.id}
-          <ExternalLink aria-hidden className="mt-px size-3 shrink-0" />
-        </a>
-      ),
+      value: <span className="font-mono text-xs break-all">{profile.id}</span>,
     },
     { label: "Modified in Zoho", value: formatDate(profile.modifiedAt) },
     { label: "Last changed here", value: formatRelative(profile.syncedAt, realNow()) },
