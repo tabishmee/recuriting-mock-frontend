@@ -1,19 +1,29 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useTransition } from "react";
+import { useCallback, useMemo, useOptimistic, useRef, useTransition } from "react";
 
 export type UrlPatch = Record<string, string | string[] | null>;
+
+/** Rapid changes (ticking several boxes) inside this window become one request. */
+const COALESCE_MS = 150;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Reads and writes list state (filters, sort, page, selection) in the URL so
  * server components can query the data layer and links stay shareable.
+ * Changes show instantly (optimistic) while the server loads the new results.
  */
 export function useUrlState() {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const urlQuery = useSearchParams().toString();
+  const [query, setQuery] = useOptimistic(urlQuery);
   const [isPending, startTransition] = useTransition();
+  const latest = useRef(0);
+
+  const searchParams = useMemo(() => new URLSearchParams(query), [query]);
 
   const getList = useCallback(
     (key: string) => searchParams.get(key)?.split(",").filter(Boolean) ?? [],
@@ -22,17 +32,24 @@ export function useUrlState() {
 
   const setParams = useCallback(
     (patch: UrlPatch, { resetPage = true }: { resetPage?: boolean } = {}) => {
-      const next = new URLSearchParams(searchParams.toString());
+      // Builds on the optimistic query, so quick successive changes add up instead of overwriting each other.
+      const next = new URLSearchParams(query);
       for (const [key, value] of Object.entries(patch)) {
         const serialized = Array.isArray(value) ? value.join(",") : value;
         if (serialized) next.set(key, serialized);
         else next.delete(key);
       }
       if (resetPage && !("page" in patch)) next.delete("page");
-      const query = next.toString();
-      startTransition(() => router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false }));
+      const nextQuery = next.toString();
+      const id = ++latest.current;
+      startTransition(async () => {
+        setQuery(nextQuery);
+        await wait(COALESCE_MS);
+        if (id !== latest.current) return; // A newer change replaced this one.
+        startTransition(() => router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false }));
+      });
     },
-    [pathname, router, searchParams],
+    [pathname, query, router, setQuery],
   );
 
   return { searchParams, getList, setParams, isPending };
