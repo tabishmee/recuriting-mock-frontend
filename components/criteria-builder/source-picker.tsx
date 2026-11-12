@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { Select, type SelectOptionGroup } from "@/components/ui/select";
+import { Combobox } from "@/components/ui/combobox";
+import type { SelectOptionGroup } from "@/components/ui/select";
 import type { RuleSource } from "@/lib/types";
 import { useBuilder } from "./builder-context";
 
@@ -41,14 +42,15 @@ export function SourcePicker({
         description: box.terms.join(", "),
       })),
     };
-    return [boxes, ...bySection.values()];
+    return [...(boxes.options.length ? [boxes] : []), ...bySection.values()];
   }, [fields, searchBoxes]);
 
   return (
-    <Select
+    <Combobox
       aria-label="Field or search box"
       aria-invalid={invalid || undefined}
       placeholder="Choose a field…"
+      searchPlaceholder="Search fields and search boxes…"
       value={encode(source)}
       onValueChange={(value) => onChange(decode(value))}
       groups={groups}

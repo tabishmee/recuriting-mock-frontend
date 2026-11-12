@@ -97,8 +97,8 @@
   --animate-dialog-out: dialog-out 150ms cubic-bezier(0.4, 0, 1, 1);
   --animate-floating-in: floating-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-floating-out: floating-out 110ms cubic-bezier(0.4, 0, 1, 1);
-  --animate-sheet-in: sheet-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-sheet-out: sheet-out 200ms cubic-bezier(0.4, 0, 1, 1);
+  --animate-sheet-in: sheet-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sheet-out: sheet-out 160ms cubic-bezier(0.4, 0, 1, 1);
   --animate-drawer-in: sheet-in-left 300ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-drawer-out: sheet-out-left 200ms cubic-bezier(0.4, 0, 1, 1);
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;

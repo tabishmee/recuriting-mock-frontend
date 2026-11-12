@@ -9,10 +9,16 @@ import { Button } from "@/components/ui/button";
 import { getSearchBoxUsage, listSearchBoxes, testSearchBox } from "@/lib/data/search-boxes";
 import { parseSelectedId } from "@/lib/schemas/queries";
 import type { SearchBoxFormValues } from "@/lib/types";
+import { FreshOnReturn } from "@/components/forms/fresh-on-return";
 
 export const metadata: Metadata = { title: "Search Boxes" };
 
-const EMPTY_BOX: SearchBoxFormValues = { name: "", description: "", terms: [], fields: ["servicesPerformed", "legalCompanyName"] };
+const EMPTY_BOX: SearchBoxFormValues = {
+  name: "",
+  description: "",
+  terms: [],
+  fields: ["servicesPerformedServicesPerformed", "legalCompanyNameCompanyInformation"],
+};
 
 export default async function SearchBoxesPage({ searchParams }: PageProps<"/search-boxes">) {
   const requested = parseSelectedId(await searchParams);
@@ -48,13 +54,15 @@ export default async function SearchBoxesPage({ searchParams }: PageProps<"/sear
             meta: usage[box.id]?.length ? <Badge tone="accent">Used in {usage[box.id].length}</Badge> : null,
           }))}
         />
-        <SearchBoxEditor
-          key={selected?.id ?? "new"}
-          boxId={selected?.id ?? null}
-          defaultValues={values}
-          usedBy={(selected && usage[selected.id]?.map((campaign) => campaign.name)) || []}
-          initialTest={initialTest}
-        />
+        <FreshOnReturn>
+          <SearchBoxEditor
+            key={selected?.id ?? "new"}
+            boxId={selected?.id ?? null}
+            defaultValues={values}
+            usedBy={(selected && usage[selected.id]?.map((campaign) => campaign.name)) || []}
+            initialTest={initialTest}
+          />
+        </FreshOnReturn>
       </div>
     </>
   );

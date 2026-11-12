@@ -1,9 +1,9 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 import { ApiError } from "@/lib/api/client";
 import { profilesApi, type ProfileListParams } from "@/lib/api/profiles";
 import { isApiHealthy } from "@/lib/api/server";
 import type { ColumnOptions, Page, ProfileColumn, ProfileDetail, ProfileFilterOptions, ProfileRow } from "@/lib/types";
-import { readDb } from "./db";
 
 export type ProfileQuery = ProfileListParams;
 
@@ -62,15 +62,16 @@ export async function getProfileColumnOptions(key: string, search?: string): Pro
 /** Used after a failed load to tell "backend is down" apart from other errors. */
 export const isProfileServiceUp = isApiHealthy;
 
-/** Overview counts still come from the demo dataset that powers campaign matching. */
+/** Overview counts: all profiles, how many have a data issue, and the count per issue. */
 export async function getProfileStats() {
-  return readDb((db) => {
-    const byIssue: Record<string, number> = {};
-    let flagged = 0;
-    for (const profile of db.profiles) {
-      if (profile.dataIssues.length) flagged += 1;
-      for (const issue of profile.dataIssues) byIssue[issue] = (byIssue[issue] ?? 0) + 1;
-    }
-    return { total: db.profiles.length, flagged, byIssue };
-  });
+  // Request time only, so a build never depends on the API being awake.
+  await connection();
+  const [options, flagged] = await Promise.all([
+    getProfileFilterOptions(),
+    getProfiles({ page: 1, pageSize: 1, sort: null, filters: { ...NO_FILTERS, dataIssues: ["any"] } }),
+  ]);
+  const byIssue = Object.fromEntries(options.dataIssues.map(({ value, count }) => [value, count]));
+  return { total: options.total, flagged: flagged?.total ?? 0, byIssue };
 }
+
+const NO_FILTERS: ProfileListParams["filters"] = { status: [], state: [], initialClient: [], country: [], employees: [], services: [], dataIssues: [] };

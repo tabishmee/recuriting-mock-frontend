@@ -1,6 +1,6 @@
 import { generateTemporaryPassword, hashPassword, verifyPassword } from "@/lib/auth/password";
 import type { User } from "@/lib/types";
-import { now } from "@/lib/utils/clock";
+import { realNow } from "@/lib/utils/clock";
 import { readDb, writeDb } from "./db";
 
 /** Credential repository. Hashes stay inside the data layer; callers only get users and flags. */
@@ -45,7 +45,7 @@ export async function authenticate(
   if (!user || !stored || !(await verifyPassword(password, stored.hash))) return null;
 
   const signedIn = await writeDb((db) => {
-    const updated: User = { ...user, status: "active", lastActiveAt: now().toISOString() };
+    const updated: User = { ...user, status: "active", lastActiveAt: realNow().toISOString() };
     db.users = db.users.map((candidate) => (candidate.id === user.id ? updated : candidate));
     return updated;
   });

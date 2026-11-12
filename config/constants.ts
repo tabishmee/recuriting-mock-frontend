@@ -1,25 +1,4 @@
-/** Domain vocabularies shared by schemas, mock data and UI. */
-
-export const CLIENTS = [
-  "BrightServ",
-  "Contractor Connection",
-  "CORE",
-  "Eberl",
-  "Fortified",
-  "HOMEE",
-  "Lionsbridge",
-  "Preferred Repair",
-  "Security First",
-] as const;
-
-export const PROFILE_STATUSES = [
-  "Active",
-  "Onboarding",
-  "Deactivated",
-  "Non-Completer",
-  "Do Not Contact",
-  "Pending Review",
-] as const;
+/** Domain vocabularies shared by schemas and UI. */
 
 export const SERVICES = [
   "GC",
@@ -32,20 +11,6 @@ export const SERVICES = [
   "Plumbing",
   "Tree Removal",
 ] as const;
-
-export const COMPLIANCE_STATUSES = ["Compliant", "Pending", "Non-Compliant", "Expired"] as const;
-export const INSURANCE_STATUSES = ["Verified", "Pending", "Expired", "Missing"] as const;
-export const BACKGROUND_CHECK_LEVELS = ["Level 1", "Level 2", "Level 3"] as const;
-export const PROFILE_GROUPS = ["Residential", "Commercial", "Storm Response", "Specialty"] as const;
-export const COUNTRIES = ["US", "CAN"] as const;
-
-export const US_STATES = [
-  "AL", "AR", "AZ", "CA", "CO", "FL", "GA", "IA", "IL", "IN", "KS", "KY", "LA", "MD",
-  "MI", "MN", "MO", "MS", "NC", "NE", "NJ", "NY", "OH", "OK", "PA", "SC", "TN", "TX",
-  "VA", "WA", "WI",
-] as const;
-export const CAN_PROVINCES = ["AB", "BC", "MB", "ON", "QC"] as const;
-export const REGIONS = [...US_STATES, ...CAN_PROVINCES] as const;
 
 export const DATA_ISSUES = {
   invalid_email: "Invalid email",
@@ -106,5 +71,4 @@ export const MERGE_FIELDS = [
 ] as const;
 
 export const DEFAULT_PAGE_SIZE = 50;
-export const DEFAULT_STRONG_THRESHOLD = 70;
 export const MAX_CRITERIA_DEPTH = 3;

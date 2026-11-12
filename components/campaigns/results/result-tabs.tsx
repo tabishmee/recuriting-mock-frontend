@@ -8,12 +8,13 @@ import type { MatchSummary } from "@/lib/matching/types";
 import { cn } from "@/lib/utils/cn";
 import { formatNumber } from "@/lib/utils/format";
 
+// "All" is everyone the campaign matched (Strong + Possible), not every synced profile.
 const TABS: { id: ResultTab; label: string; count: (summary: MatchSummary) => number }[] = [
-  { id: "all", label: "All", count: (summary) => summary.total },
+  { id: "all", label: "All matched", count: (summary) => summary.strong + summary.possible },
   { id: "strong", label: "Strong", count: (summary) => summary.strong },
   { id: "possible", label: "Possible", count: (summary) => summary.possible },
-  { id: "ncq", label: "NCQ", count: (summary) => summary.ncq },
   { id: "review", label: "Needs review", count: (summary) => summary.review },
+  { id: "ncq", label: "Not qualified", count: (summary) => summary.ncq },
 ];
 
 /** Status filter tabs with live counts. Stored in the URL as `?tab=`. */

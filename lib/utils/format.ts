@@ -1,5 +1,5 @@
 import { formatDistanceStrict } from "date-fns";
-import { now } from "./clock";
+import { realNow } from "./clock";
 
 // Intl with a fixed UTC zone: server and browser render the same text, and formatting never reads the clock
 // (which Next.js forbids while prerendering).
@@ -16,8 +16,8 @@ export function formatDateTime(value: string | null): string {
   return `${dateFormat.format(date)} · ${timeFormat.format(date)} UTC`;
 }
 
-/** Relative to the demo clock by default; pass `realNow()` for synced data. */
-export function formatRelative(value: string | null, from: Date = now()): string {
+/** "2 hours ago", relative to now unless another moment is given. */
+export function formatRelative(value: string | null, from: Date = realNow()): string {
   return value ? formatDistanceStrict(new Date(value), from, { addSuffix: true }) : "Never";
 }
 
@@ -27,6 +27,14 @@ export function formatInZone(value: string, timeZone: string): string {
   const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone }).format(date);
   const time = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short", timeZone }).format(date);
   return `${day} · ${time}`;
+}
+
+/** "14:05" → "2:05 PM". Empty for anything that isn't HH:MM. */
+export function formatClock12(time: string): string {
+  const match = /^(\d{2}):(\d{2})$/.exec(time);
+  if (!match) return "";
+  const hour = Number(match[1]);
+  return `${hour % 12 || 12}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
 }
 
 export function formatDuration(ms: number): string {

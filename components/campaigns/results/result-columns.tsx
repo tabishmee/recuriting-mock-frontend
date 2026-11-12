@@ -17,7 +17,7 @@ const column = columnHelper<CampaignResultRow>();
 /** Builds the columns for one campaign, so the status menu knows where to write. */
 export function createResultColumns(campaignId: string) {
   return column.columns([
-    ...RESULT_COLUMNS,
+    ...dataColumns(campaignId),
     column.display({
       id: "actions",
       enableHiding: false,
@@ -39,7 +39,8 @@ export function createResultColumns(campaignId: string) {
   ]);
 }
 
-export const RESULT_COLUMNS = column.columns([
+/** Profile links stay inside the campaign, so "back" returns to these results. */
+const dataColumns = (campaignId: string) => column.columns([
   column.display({
     id: "expand",
     enableHiding: false,
@@ -62,7 +63,7 @@ export const RESULT_COLUMNS = column.columns([
     enableHiding: false,
     meta: { label: "Company", cellClassName: "max-w-72" },
     cell: ({ row }) => (
-      <Link href={`/profiles/${row.original.profileId}`} className="block truncate font-medium text-ink hover:text-accent hover:underline">
+      <Link href={`/campaigns/${campaignId}/profiles/${row.original.profileId}`} className="block truncate font-medium text-ink hover:text-accent hover:underline">
         {row.original.company}
       </Link>
     ),

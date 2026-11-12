@@ -21,7 +21,7 @@ export type Query = Record<string, QueryValue>;
 
 type RequestOptions<T> = { query?: Query; schema: z.ZodType<T>; signal?: AbortSignal };
 type BodyOptions<T> = RequestOptions<T> & { body: unknown };
-type Method = "GET" | "POST" | "PUT";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /** Lists become comma-separated; empty values are left out. */
 export function buildUrl(baseUrl: string, path: string, query: Query = {}): URL {
@@ -71,7 +71,9 @@ export function createApiClient({ baseUrl, fetcher = fetch }: { baseUrl: string;
     for (const intercept of responseInterceptors) response = await intercept(response, request);
     if (!response.ok) throw await toApiError(response);
 
-    const parsed = schema.safeParse(await response.json());
+    // 204 No Content (e.g. a delete) has no body to read.
+    const payload: unknown = response.status === 204 ? undefined : await response.json();
+    const parsed = schema.safeParse(payload);
     if (!parsed.success) throw new ApiError(502, "invalid_response", `Unexpected response from ${request.url.pathname}`, parsed.error.issues);
     return parsed.data;
   }
@@ -80,6 +82,8 @@ export function createApiClient({ baseUrl, fetcher = fetch }: { baseUrl: string;
     get: <T>(path: string, options: RequestOptions<T>) => request("GET", path, options),
     post: <T>(path: string, options: BodyOptions<T>) => request("POST", path, options),
     put: <T>(path: string, options: BodyOptions<T>) => request("PUT", path, options),
+    patch: <T>(path: string, options: BodyOptions<T>) => request("PATCH", path, options),
+    delete: <T>(path: string, options: RequestOptions<T>) => request("DELETE", path, options),
     interceptors: {
       request: { use: (interceptor: RequestInterceptor) => void requestInterceptors.push(interceptor) },
       response: { use: (interceptor: ResponseInterceptor) => void responseInterceptors.push(interceptor) },

@@ -10,8 +10,8 @@ export const withApiKey =
 export const withTimeout =
   (ms: number): RequestInterceptor =>
   (request) => {
-    const timeout = AbortSignal.timeout(ms);
-    request.init.signal = request.init.signal ? AbortSignal.any([request.init.signal, timeout]) : timeout;
+    // A request that brings its own signal (e.g. a long export) keeps its own limit.
+    request.init.signal ??= AbortSignal.timeout(ms);
     return request;
   };
 

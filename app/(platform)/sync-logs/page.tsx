@@ -20,17 +20,15 @@ export default async function SyncLogsPage({ searchParams }: PageProps<"/sync-lo
 
   let data;
   try {
-    data = await Promise.all([
-      getSyncStatus(),
-      getSyncRuns({ ...query, pageSize: DEFAULT_PAGE_SIZE }),
-      selectedId ? getSyncRun(selectedId) : Promise.resolve(null),
-      getCurrentUser(),
-    ]);
+    const [status, page, user] = await Promise.all([getSyncStatus(), getSyncRuns({ ...query, pageSize: DEFAULT_PAGE_SIZE }), getCurrentUser()]);
+    // A linked run that is on this page comes from its row; only an older one needs its own request.
+    const linked = selectedId && !page.rows.some((run) => run.id === selectedId) ? await getSyncRun(selectedId) : null;
+    data = { status, page, user, linked };
   } catch (error) {
     if (!(await isSyncServiceUp())) return <ServiceUnavailable what="Sync logs" />;
     throw error;
   }
-  const [status, page, selected, user] = data;
+  const { status, page, user, linked } = data;
   const locked = !status.controls.enabled;
   const lockedReason = locked ? "Syncing from the dashboard is turned off for now" : undefined;
 
@@ -52,7 +50,7 @@ export default async function SyncLogsPage({ searchParams }: PageProps<"/sync-lo
       ) : null}
       <SyncLivePoller running={Boolean(status.running)} />
       <SyncOverview status={status} canEditSchedule={!locked && user.role === "admin"} lockedReason={lockedReason} />
-      <SyncRunsTable page={page} selected={selected} />
+      <SyncRunsTable page={page} linked={linked} />
     </>
   );
 }

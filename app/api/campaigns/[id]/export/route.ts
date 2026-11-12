@@ -5,9 +5,11 @@ import { resultTabSchema } from "@/lib/schemas/queries";
 
 const formatSchema = z.enum(["csv", "xlsx"]).catch("csv");
 
+const FILE_LABEL = { all: "matched", strong: "strong", possible: "possible", review: "needs-review", ncq: "not-qualified" } as const;
+
 const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
-/** Downloads a campaign's results for one status tab as CSV or Excel. */
+/** Downloads a campaign's profiles for one status ("all" = Strong + Possible) as CSV or Excel. */
 export async function GET(request: Request, { params }: RouteContext<"/api/campaigns/[id]/export">) {
   const { id } = await params;
   const url = new URL(request.url);
@@ -18,7 +20,7 @@ export async function GET(request: Request, { params }: RouteContext<"/api/campa
   if (!result) return Response.json({ error: "Campaign not found" }, { status: 404 });
 
   const table = buildResultsTable(result.rows);
-  const fileName = `${slug(result.campaign.name)}-${tab}.${format}`;
+  const fileName = `${slug(result.campaign.name)}-${FILE_LABEL[tab]}.${format}`;
   const headers = { "Content-Disposition": `attachment; filename="${fileName}"`, "Cache-Control": "no-store" };
 
   if (format === "xlsx") {

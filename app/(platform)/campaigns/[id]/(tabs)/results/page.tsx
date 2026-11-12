@@ -1,26 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { DEFAULT_PAGE_SIZE } from "@/config/constants";
-import { ResultsBoard } from "@/components/campaigns/results/results-board";
-import { ResultsTable } from "@/components/campaigns/results/results-table";
-import { getCampaignBoard, getCampaignResults } from "@/lib/data/campaign-results";
-import { parseResultQuery, parseView } from "@/lib/schemas/queries";
-
-const BOARD_CARDS_PER_COLUMN = 30;
+import { CampaignInsightsView } from "@/components/campaigns/insights/campaign-insights";
+import { getCampaignInsights } from "@/lib/data/campaign-results";
 
 export const metadata: Metadata = { title: "Campaign results" };
 
-export default async function CampaignResultsPage({ params, searchParams }: PageProps<"/campaigns/[id]/results">) {
-  const [{ id }, rawQuery] = await Promise.all([params, searchParams]);
-  if (parseView(rawQuery) === "board") {
-    const columns = await getCampaignBoard(id, BOARD_CARDS_PER_COLUMN);
-    if (!columns) notFound();
-    return <ResultsBoard campaignId={id} columns={columns} perColumn={BOARD_CARDS_PER_COLUMN} />;
-  }
-
-  const query = parseResultQuery(rawQuery);
-  const results = await getCampaignResults(id, { ...query, pageSize: DEFAULT_PAGE_SIZE });
-  if (!results) notFound();
-
-  return <ResultsTable campaignId={id} page={results} summary={results.summary} tab={query.tab} sort={query.sort} />;
+/** The campaign at a glance, in charts. The matched profiles themselves are on the Profiles tab. */
+export default async function CampaignResultsPage({ params }: PageProps<"/campaigns/[id]/results">) {
+  const insights = await getCampaignInsights((await params).id);
+  if (!insights) notFound();
+  return <CampaignInsightsView insights={insights} />;
 }

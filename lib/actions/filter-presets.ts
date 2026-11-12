@@ -5,36 +5,41 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { deleteFilterPreset, duplicateFilterPreset, saveFilterPreset } from "@/lib/data/filter-presets";
 import { saveFilterPresetSchema } from "@/lib/schemas/filter-preset";
 import type { ActionResult, FilterPreset } from "@/lib/types";
-import { fail, invalidateAll, ok, parseInput } from "./helpers";
+import { asActor, callApi, fail, invalidateAll, ok, parseInput } from "./helpers";
 
 const presetIdSchema = z.string().min(1);
+const GONE = "That preset no longer exists.";
+
+/** A missing preset (null) becomes a message; a successful write refreshes the pages. */
+function settled(result: ActionResult<FilterPreset | null>): ActionResult<FilterPreset> {
+  if (!result.ok) return result;
+  if (!result.data) return fail(GONE);
+  invalidateAll();
+  return ok(result.data);
+}
 
 export async function saveFilterPresetAction(
   input: z.input<typeof saveFilterPresetSchema>,
 ): Promise<ActionResult<FilterPreset>> {
   const parsed = parseInput(saveFilterPresetSchema, input);
   if (!parsed.success) return fail(parsed.error);
-  const user = await getCurrentUser();
-  const preset = await saveFilterPreset(parsed.data.values, { id: parsed.data.id, createdBy: user.id });
-  if (!preset) return fail("That preset no longer exists.");
-  invalidateAll();
-  return ok(preset);
+  const actor = asActor(await getCurrentUser());
+  return settled(await callApi(() => saveFilterPreset(parsed.data.values, { id: parsed.data.id, actor })));
 }
 
 export async function duplicateFilterPresetAction(id: string): Promise<ActionResult<FilterPreset>> {
   const parsed = parseInput(presetIdSchema, id);
   if (!parsed.success) return fail(parsed.error);
-  const user = await getCurrentUser();
-  const copy = await duplicateFilterPreset(parsed.data, user.id);
-  if (!copy) return fail("That preset no longer exists.");
-  invalidateAll();
-  return ok(copy);
+  const actor = asActor(await getCurrentUser());
+  return settled(await callApi(() => duplicateFilterPreset(parsed.data, actor)));
 }
 
 export async function deleteFilterPresetAction(id: string): Promise<ActionResult<null>> {
   const parsed = parseInput(presetIdSchema, id);
   if (!parsed.success) return fail(parsed.error);
-  if (!(await deleteFilterPreset(parsed.data))) return fail("That preset no longer exists.");
+  const result = await callApi(() => deleteFilterPreset(parsed.data));
+  if (!result.ok) return result;
+  if (!result.data) return fail(GONE);
   invalidateAll();
   return ok(null);
 }

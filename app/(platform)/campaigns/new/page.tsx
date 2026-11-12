@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { getNewCampaignDefaults, getWizardData } from "@/lib/data/campaign-wizard";
 import { getFilterPreset } from "@/lib/data/filter-presets";
 import { parseSelectedId } from "@/lib/schemas/queries";
+import { FreshOnReturn } from "@/components/forms/fresh-on-return";
 
 export const metadata: Metadata = { title: "New campaign" };
 
@@ -21,7 +22,9 @@ export default async function NewCampaignPage({ searchParams }: PageProps<"/camp
             : "Describe the campaign, define who qualifies, pick the content, then run matching."
         }
       />
-      <CampaignWizard data={data} defaultValues={defaultValues} />
+      <FreshOnReturn>
+        <CampaignWizard data={data} defaultValues={defaultValues} />
+      </FreshOnReturn>
     </>
   );
 }

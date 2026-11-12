@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { CAMPAIGN_STATUSES, MATCH_STATUSES, RUN_STATUSES } from "@/config/constants";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
-import type { CampaignStatus, MatchStatus, ProfileStatus, RunStatus } from "@/lib/types";
+import type { CampaignStatus, MatchStatus, RunStatus } from "@/lib/types";
 
 const MATCH_TONE: Record<MatchStatus, BadgeTone> = { strong: "strong", possible: "possible", ncq: "ncq" };
 const MATCH_ICON = { strong: CheckCircle2, possible: CircleDashed, ncq: CircleSlash };
@@ -92,7 +92,7 @@ const PROFILE_TONE: Record<string, BadgeTone> = {
   "Not Submitted": "outline",
 };
 
-export function ProfileStatusBadge({ status }: { status: ProfileStatus | string | null }) {
+export function ProfileStatusBadge({ status }: { status: string | null }) {
   if (!status) return <span className="text-ink-subtle">—</span>;
   return <Badge tone={PROFILE_TONE[status] ?? "outline"}>{status}</Badge>;
 }

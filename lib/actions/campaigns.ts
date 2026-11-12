@@ -1,13 +1,9 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { estimateMatching } from "@/lib/data/campaign-results";
-import {
-  runCampaignMatching,
-  saveCampaign,
-  setResultOverride,
-  updateCampaignStatus,
-} from "@/lib/data/campaigns";
+import { deleteCampaign, runCampaignMatching, saveCampaign, setResultOverride, updateCampaignStatus } from "@/lib/data/campaigns";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import type { MatchSummary } from "@/lib/matching/types";
 import {
@@ -19,29 +15,35 @@ import {
 } from "@/lib/schemas/campaign";
 import { criteriaSchema } from "@/lib/schemas/criteria";
 import type { ActionResult, Campaign, ResultOverride } from "@/lib/types";
-import { fail, invalidateAll, ok, parseInput } from "./helpers";
+import { asActor, callApi, fail, invalidateAll, ok, parseInput } from "./helpers";
+
+const GONE = "That campaign no longer exists.";
+
+/** Refreshes every page after a successful write (counts change across many of them). */
+function settled<T>(result: ActionResult<T>): ActionResult<T> {
+  if (result.ok) invalidateAll();
+  return result;
+}
+
+/** Turns a missing record (null) into a message. */
+function found<T>(result: ActionResult<T | null>): ActionResult<T> {
+  if (!result.ok) return result;
+  return result.data === null ? fail(GONE) : { ok: true, data: result.data };
+}
 
 export async function saveCampaignAction(input: z.input<typeof saveCampaignSchema>): Promise<ActionResult<Campaign>> {
   const parsed = parseInput(saveCampaignSchema, input);
   if (!parsed.success) return fail(parsed.error);
-  const user = await getCurrentUser();
-  const campaign = await saveCampaign(parsed.data.values, {
-    id: parsed.data.id,
-    intent: parsed.data.intent,
-    triggeredBy: user.name,
-  });
-  invalidateAll();
-  return ok(campaign);
+  const actor = asActor(await getCurrentUser());
+  const { values, id, intent } = parsed.data;
+  return settled(await callApi(() => saveCampaign(values, { id, intent, actor })));
 }
 
 export async function runMatchingAction(campaignId: string): Promise<ActionResult<Campaign>> {
   const parsed = parseInput(z.string().min(1), campaignId);
   if (!parsed.success) return fail(parsed.error);
-  const user = await getCurrentUser();
-  const campaign = await runCampaignMatching(parsed.data, user.name);
-  if (!campaign) return fail("That campaign no longer exists.");
-  invalidateAll();
-  return ok(campaign);
+  const actor = asActor(await getCurrentUser());
+  return settled(found(await callApi(() => runCampaignMatching(parsed.data, actor))));
 }
 
 const estimateSchema = campaignMatchingSchema
@@ -51,7 +53,7 @@ const estimateSchema = campaignMatchingSchema
 export async function estimateMatchingAction(input: z.input<typeof estimateSchema>): Promise<ActionResult<MatchSummary>> {
   const parsed = parseInput(estimateSchema, input);
   if (!parsed.success) return fail(parsed.error);
-  return ok(await estimateMatching(parsed.data));
+  return callApi(() => estimateMatching(parsed.data));
 }
 
 export async function updateCampaignStatusAction(
@@ -59,10 +61,20 @@ export async function updateCampaignStatusAction(
 ): Promise<ActionResult<Campaign>> {
   const parsed = parseInput(updateCampaignStatusSchema, input);
   if (!parsed.success) return fail(parsed.error);
-  const campaign = await updateCampaignStatus(parsed.data.id, parsed.data.status);
-  if (!campaign) return fail("That campaign no longer exists.");
+  const actor = asActor(await getCurrentUser());
+  return settled(found(await callApi(() => updateCampaignStatus(parsed.data.id, parsed.data.status, actor))));
+}
+
+/** Deletes a campaign. `leave` goes to the list afterwards, for when the campaign's own page is open. */
+export async function deleteCampaignAction(campaignId: string, leave = false): Promise<ActionResult<null>> {
+  const parsed = parseInput(z.string().min(1), campaignId);
+  if (!parsed.success) return fail(parsed.error);
+  await getCurrentUser();
+  const result = await callApi(() => deleteCampaign(parsed.data));
+  if (!result.ok) return result;
   invalidateAll();
-  return ok(campaign);
+  if (leave) redirect("/campaigns");
+  return result.data ? ok(null) : fail(GONE);
 }
 
 export async function setResultOverrideAction(
@@ -70,8 +82,7 @@ export async function setResultOverrideAction(
 ): Promise<ActionResult<ResultOverride | null>> {
   const parsed = parseInput(setResultOverrideSchema, input);
   if (!parsed.success) return fail(parsed.error);
-  const user = await getCurrentUser();
-  const override = await setResultOverride(parsed.data.campaignId, parsed.data.profileId, parsed.data.status, user.name);
-  invalidateAll();
-  return ok(override);
+  const actor = asActor(await getCurrentUser());
+  const { campaignId, profileId, status } = parsed.data;
+  return settled(await callApi(() => setResultOverride(campaignId, profileId, status, actor)));
 }

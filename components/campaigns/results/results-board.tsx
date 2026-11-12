@@ -1,15 +1,14 @@
 "use client";
 
-import { Download, FileSpreadsheet } from "lucide-react";
 import Link from "next/link";
 import { MATCH_STATUSES } from "@/config/constants";
 import { ViewToggle } from "@/components/display/view-toggle";
 import { KanbanBoard, type KanbanColumn } from "@/components/kanban/kanban-board";
-import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import type { BoardColumn, CampaignResultRow } from "@/lib/data/campaign-results";
 import type { MatchStatus } from "@/lib/types";
 import { formatNumber } from "@/lib/utils/format";
+import { ExportDialog } from "./export-dialog";
 import { changeResultStatus } from "./result-status-menu";
 import { ResultCard } from "./result-card";
 
@@ -32,6 +31,9 @@ export function ResultsBoard({ campaignId, columns, perColumn }: ResultsBoardPro
         : undefined,
   }));
 
+  const total = (status: MatchStatus) => columns.find((column) => column.status === status)?.total ?? 0;
+  const counts = { strong: total("strong"), possible: total("possible"), ncq: total("ncq") };
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -40,27 +42,18 @@ export function ResultsBoard({ campaignId, columns, perColumn }: ResultsBoardPro
         </p>
         <div className="flex items-center gap-2">
           <ViewToggle value="board" />
-          <Button asChild variant="secondary" size="sm">
-            <a href={`/api/campaigns/${campaignId}/export?format=csv&tab=all`} download>
-              <Download /> CSV
-            </a>
-          </Button>
-          <Button asChild variant="secondary" size="sm">
-            <a href={`/api/campaigns/${campaignId}/export?format=xlsx&tab=all`} download>
-              <FileSpreadsheet /> Excel
-            </a>
-          </Button>
+          <ExportDialog campaignId={campaignId} counts={counts} />
         </div>
       </div>
       <KanbanBoard
         label="Results by status"
         columns={boardColumns}
         getId={(row) => row.profileId}
-        renderCard={(row) => <ResultCard row={row} />}
+        renderCard={(row) => <ResultCard row={row} campaignId={campaignId} />}
         renderMenuItems={(row) => (
           <>
             <DropdownMenuItem asChild>
-              <Link href={`/profiles/${row.profileId}`}>Open profile</Link>
+              <Link href={`/campaigns/${campaignId}/profiles/${row.profileId}`}>Open profile</Link>
             </DropdownMenuItem>
             {row.override ? (
               <DropdownMenuItem onSelect={() => void changeResultStatus(campaignId, row, row.computedStatus)}>

@@ -3,11 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { TagInput } from "@/components/forms/tag-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { deleteSearchBoxAction, saveSearchBoxAction } from "@/lib/actions/search-boxes";
@@ -40,15 +42,21 @@ export function SearchBoxEditor({ boxId, defaultValues, usedBy, initialTest }: S
     if (!boxId) router.replace(`/search-boxes?id=${result.data.id}`, { scroll: false });
   });
 
-  const remove = async () => {
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, startDelete] = useTransition();
+
+  const remove = () => {
+    setConfirming(false);
     if (!boxId) return;
-    const result = await deleteSearchBoxAction(boxId);
-    if (!result.ok) {
-      toast.error(result.error);
-      return;
-    }
-    toast.success("Search box deleted");
-    router.replace("/search-boxes", { scroll: false });
+    startDelete(async () => {
+      const result = await deleteSearchBoxAction(boxId);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(`Deleted “${defaultValues.name}”`);
+      router.replace("/search-boxes", { scroll: false });
+    });
   };
 
   return (
@@ -103,8 +111,8 @@ export function SearchBoxEditor({ boxId, defaultValues, usedBy, initialTest }: S
           </CardContent>
           <CardFooter className="justify-between">
             {boxId ? (
-              <Button variant="ghost" onClick={remove} className="hover:text-danger" disabled={usedBy.length > 0}>
-                <Trash2 /> Delete
+              <Button variant="ghost" onClick={() => setConfirming(true)} className="text-danger hover:text-danger" disabled={deleting}>
+                <Trash2 /> {deleting ? "Deleting…" : "Delete"}
               </Button>
             ) : (
               <span />
@@ -116,6 +124,28 @@ export function SearchBoxEditor({ boxId, defaultValues, usedBy, initialTest }: S
         </form>
       </Card>
       <SearchBoxTestPanel terms={terms} fields={fields} initialResult={initialTest} />
+      <ConfirmDeleteDialog
+        item={confirming ? defaultValues.name : null}
+        title={(name) => (usedBy.length ? `“${name}” can't be deleted yet` : `Delete “${name}”?`)}
+        confirmLabel="Delete search box"
+        blocked={usedBy.length > 0}
+        onCancel={() => setConfirming(false)}
+        onConfirm={remove}
+      >
+        {() =>
+          usedBy.length ? (
+            <>
+              <p>
+                {usedBy.length === 1 ? "This campaign uses" : "These campaigns use"} the search box in{" "}
+                {usedBy.length === 1 ? "its" : "their"} criteria: <span className="font-medium text-ink">{usedBy.join(", ")}</span>.
+              </p>
+              <p>Remove it from the criteria there, or delete the campaign, and then delete the search box.</p>
+            </>
+          ) : (
+            <p>No campaign uses this search box. It will be removed from the criteria builder.</p>
+          )
+        }
+      </ConfirmDeleteDialog>
     </div>
   );
 }

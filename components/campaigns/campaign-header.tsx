@@ -10,6 +10,7 @@ import { getCampaign, getCampaignOwnerName } from "@/lib/data/campaigns";
 import { getCampaignSummary } from "@/lib/data/campaign-results";
 import { formatDate, formatRelative } from "@/lib/utils/format";
 import { CampaignStatusMenu } from "./campaign-status-menu";
+import { DeleteCampaignButton } from "./delete-campaign-button";
 import { RunMatchingButton } from "./run-matching-button";
 
 /** Campaign title, metadata, primary actions and the tab bar. */
@@ -41,6 +42,7 @@ export async function CampaignHeader({ campaignId }: { campaignId: string }) {
         }
         actions={
           <>
+            <DeleteCampaignButton campaign={{ id: campaign.id, name: campaign.name, status: campaign.status }} />
             <Button asChild variant="secondary">
               <Link href={`${base}/edit`}>
                 <Pencil /> Edit
@@ -53,7 +55,8 @@ export async function CampaignHeader({ campaignId }: { campaignId: string }) {
       <SuspenseRouteTabs
         label="Campaign sections"
         tabs={[
-          { label: "Results", href: `${base}/results`, count: summary.strong + summary.possible },
+          { label: "Results", href: `${base}/results` },
+          { label: "Profiles", href: `${base}/profiles`, count: summary.strong + summary.possible },
           { label: "Criteria", href: `${base}/criteria` },
           { label: "Content", href: `${base}/content` },
           { label: "Logs", href: `${base}/logs` },

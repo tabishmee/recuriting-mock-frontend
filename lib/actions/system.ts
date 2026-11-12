@@ -6,17 +6,18 @@ import { issueTemporaryPassword } from "@/lib/data/auth";
 import { inviteUser, setFieldFilterable, updateGeneralSettings, updateUserRole } from "@/lib/data/settings";
 import { generalSettingsSchema, inviteUserSchema, updateUserRoleSchema } from "@/lib/schemas/settings";
 import type { ActionResult, GeneralSettings, InviteUserValues, User } from "@/lib/types";
-import { fail, invalidateAll, ok, parseInput } from "./helpers";
+import { callApi, fail, invalidateAll, ok, parseInput } from "./helpers";
 
 const ADMIN_ONLY = "Only administrators can change this.";
 
 export async function updateGeneralSettingsAction(values: GeneralSettings): Promise<ActionResult<GeneralSettings>> {
   const parsed = parseInput(generalSettingsSchema, values);
   if (!parsed.success) return fail(parsed.error);
-  if (!(await requireAdmin())) return fail(ADMIN_ONLY);
-  const settings = await updateGeneralSettings(parsed.data);
-  invalidateAll();
-  return ok(settings);
+  const admin = await requireAdmin();
+  if (!admin) return fail(ADMIN_ONLY);
+  const result = await callApi(() => updateGeneralSettings(parsed.data, admin.name));
+  if (result.ok) invalidateAll();
+  return result;
 }
 
 /** Admin only. Creates the user and returns a temporary password to share with them once. */
@@ -49,7 +50,8 @@ export async function setFieldFilterableAction(input: z.input<typeof fieldToggle
   const parsed = parseInput(fieldToggleSchema, input);
   if (!parsed.success) return fail(parsed.error);
   if (!(await requireAdmin())) return fail(ADMIN_ONLY);
-  await setFieldFilterable(parsed.data.key, parsed.data.filterable);
+  const result = await callApi(() => setFieldFilterable(parsed.data.key, parsed.data.filterable));
+  if (!result.ok) return result;
   invalidateAll();
   return ok(undefined);
 }

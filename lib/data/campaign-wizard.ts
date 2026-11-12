@@ -2,22 +2,13 @@ import { addDays } from "date-fns";
 import { cloneWithNewIds } from "@/lib/matching/tree";
 import { DEFAULT_MATCHING_OPTIONS } from "@/lib/schemas/campaign";
 import type { Campaign, CampaignFormValues, FilterPreset } from "@/lib/types";
-import { now } from "@/lib/utils/clock";
+import { realNow } from "@/lib/utils/clock";
 import { getContentOptions } from "./content";
-import { readDb } from "./db";
+import { listRecruitingCampaigns } from "./campaigns";
 import { listFilterPresets } from "./filter-presets";
 import { listSearchBoxes } from "./search-boxes";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getFilterableFields, getGeneralSettings, listUsers } from "./settings";
-
-/** Active campaigns a campaign can exclude candidates from; never the campaign itself. */
-async function listRecruitingCampaigns(exceptId?: string) {
-  return readDb((db) =>
-    db.campaigns
-      .filter((campaign) => campaign.status === "active" && campaign.id !== exceptId)
-      .map(({ id, name }) => ({ id, name })),
-  );
-}
 
 /** Everything the campaign wizard needs, loaded in parallel. Pass the id when editing. */
 export async function getWizardData(campaignId?: string) {
@@ -46,7 +37,7 @@ const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 /** Blank form values, or prefilled with a copy of a preset's criteria. */
 export async function getNewCampaignDefaults(preset?: FilterPreset | null): Promise<CampaignFormValues> {
   const [settings, user] = await Promise.all([getGeneralSettings(), getCurrentUser()]);
-  const start = now();
+  const start = realNow();
   return {
     name: "",
     type: settings.defaultCampaignType,

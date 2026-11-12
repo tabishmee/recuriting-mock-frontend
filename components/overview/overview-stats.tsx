@@ -9,7 +9,7 @@ type OverviewStatsProps = {
   totalProfiles: number;
   flaggedProfiles: number;
   activeCampaigns: number;
-  latestSync: Run | null;
+  latestSync: Pick<Run, "startedAt" | "durationMs" | "status"> | null;
 };
 
 export function OverviewStats({ totalProfiles, flaggedProfiles, activeCampaigns, latestSync }: OverviewStatsProps) {

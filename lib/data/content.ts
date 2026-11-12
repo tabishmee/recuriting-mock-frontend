@@ -7,7 +7,7 @@ import type {
   QuestionSet,
   QuestionSetFormValues,
 } from "@/lib/types";
-import { now } from "@/lib/utils/clock";
+import { realNow } from "@/lib/utils/clock";
 import { readDb, writeDb } from "./db";
 
 type Stored = { id: string; updatedAt: string };
@@ -20,7 +20,7 @@ function upsert<T extends Stored>(list: T[], record: T): T[] {
 }
 
 function stamp<T extends object>(values: T, prefix: string, id?: string): T & Stored {
-  return { ...values, id: id ?? createMockId(prefix), updatedAt: now().toISOString() };
+  return { ...values, id: id ?? createMockId(prefix), updatedAt: realNow().toISOString() };
 }
 
 // Email templates

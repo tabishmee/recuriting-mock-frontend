@@ -1,16 +1,15 @@
+import { cache } from "react";
+import { criteriaApi, settingsApi } from "@/lib/api/campaigns";
 import { createMockId } from "@/lib/mock/store";
 import type { FieldDefinition, GeneralSettings, InviteUserValues, Role, User } from "@/lib/types";
 import { readDb, writeDb } from "./db";
+import { live } from "./live";
 
-export async function getGeneralSettings(): Promise<GeneralSettings> {
-  return readDb((db) => db.settings);
-}
+/** Fetched once per request: several parts of a page read the default threshold. */
+export const getGeneralSettings = cache(async (): Promise<GeneralSettings> => live(() => settingsApi.general()));
 
-export async function updateGeneralSettings(values: GeneralSettings): Promise<GeneralSettings> {
-  return writeDb((db) => {
-    db.settings = { ...values };
-    return db.settings;
-  });
+export async function updateGeneralSettings(values: GeneralSettings, updatedBy: string): Promise<GeneralSettings> {
+  return settingsApi.saveGeneral(values, updatedBy);
 }
 
 export async function listUsers(): Promise<User[]> {
@@ -40,17 +39,14 @@ export async function updateUserRole(userId: string, role: Role): Promise<string
   });
 }
 
-export async function getFieldLibrary(): Promise<FieldDefinition[]> {
-  return readDb((db) => db.fields);
-}
+/** Every profile field with its type and value list, built by the API from the synced data. */
+export const getFieldLibrary = cache(async (): Promise<FieldDefinition[]> => live(() => criteriaApi.fields()));
 
-/** Only fields marked as filterable are offered in filters and the criteria builder. */
+/** Only fields marked as filterable are offered in the criteria builder. */
 export async function getFilterableFields(): Promise<FieldDefinition[]> {
-  return readDb((db) => db.fields.filter((field) => field.filterable));
+  return (await getFieldLibrary()).filter((field) => field.filterable);
 }
 
 export async function setFieldFilterable(key: string, filterable: boolean): Promise<void> {
-  await writeDb((db) => {
-    db.fields = db.fields.map((field) => (field.key === key ? { ...field, filterable } : field));
-  });
+  await criteriaApi.setFilterable(key, filterable);
 }

@@ -1,13 +1,12 @@
 "use client";
 
-import { Download, FileSpreadsheet } from "lucide-react";
 import { useMemo } from "react";
 import { ViewToggle } from "@/components/display/view-toggle";
 import { DataTable } from "@/components/data-table/data-table";
-import { Button } from "@/components/ui/button";
 import type { CampaignResultRow, ResultTab } from "@/lib/data/campaign-results";
 import type { MatchSummary } from "@/lib/matching/types";
 import type { Page, SortParam } from "@/lib/types";
+import { ExportDialog } from "./export-dialog";
 import { ResultChecks } from "./result-checks";
 import { createResultColumns } from "./result-columns";
 import { ResultTabs } from "./result-tabs";
@@ -21,7 +20,6 @@ type ResultsTableProps = {
 };
 
 export function ResultsTable({ campaignId, page, summary, tab, sort }: ResultsTableProps) {
-  const exportHref = (format: "csv" | "xlsx") => `/api/campaigns/${campaignId}/export?format=${format}&tab=${tab}`;
   const columns = useMemo(() => createResultColumns(campaignId), [campaignId]);
   return (
     <DataTable
@@ -39,16 +37,7 @@ export function ResultsTable({ campaignId, page, summary, tab, sort }: ResultsTa
       toolbarEnd={
         <>
           <ViewToggle value="table" />
-          <Button asChild variant="secondary" size="sm">
-            <a href={exportHref("csv")} download>
-              <Download /> Export CSV
-            </a>
-          </Button>
-          <Button asChild variant="secondary" size="sm">
-            <a href={exportHref("xlsx")} download>
-              <FileSpreadsheet /> Export Excel
-            </a>
-          </Button>
+          <ExportDialog campaignId={campaignId} counts={summary} defaultTab={tab} />
         </>
       }
     />

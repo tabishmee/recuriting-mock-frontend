@@ -1,11 +1,20 @@
 "use client";
 
+import { BarChart3, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { CAMPAIGN_TYPES } from "@/config/campaign-types";
 import { ColumnHeader } from "@/components/data-table/column-header";
 import { columnHelper } from "@/components/data-table/features";
 import { CampaignStatusBadge } from "@/components/status/status-badges";
 import { StatusStackedBar } from "@/components/status/status-stacked-bar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { CampaignListItem } from "@/lib/data/campaigns";
 import { cn } from "@/lib/utils/cn";
 import { formatDate, formatNumber } from "@/lib/utils/format";
@@ -22,7 +31,8 @@ function CountCell({ value, tone }: { value: number; tone: "strong" | "possible"
   );
 }
 
-export const CAMPAIGN_COLUMNS = column.columns([
+/** `onDelete` opens the confirmation; the table owns it so the row can leave at once. */
+export const createCampaignColumns = (onDelete: (campaign: CampaignListItem) => void) => column.columns([
   column.accessor("name", {
     header: ({ column: col }) => <ColumnHeader column={col} title="Campaign" />,
     enableHiding: false,
@@ -75,5 +85,37 @@ export const CAMPAIGN_COLUMNS = column.columns([
     header: ({ column: col }) => <ColumnHeader column={col} title="NCQ" />,
     meta: { label: "NCQ", align: "end" },
     cell: ({ getValue }) => <CountCell value={getValue()} tone="ncq" />,
+  }),
+  column.display({
+    id: "actions",
+    enableHiding: false,
+    meta: { headClassName: "w-10", cellClassName: "w-10" },
+    header: () => <span className="sr-only">Actions</span>,
+    cell: ({ row }) => (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${row.original.name}`}>
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        {/* Menu clicks must not count as a click on the row behind it. */}
+        <DropdownMenuContent className="w-48" onClick={(event) => event.stopPropagation()}>
+          <DropdownMenuItem asChild>
+            <Link href={`/campaigns/${row.original.id}/results`}>
+              <BarChart3 /> Open results
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href={`/campaigns/${row.original.id}/edit`}>
+              <Pencil /> Edit campaign
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem tone="danger" onSelect={() => onDelete(row.original)}>
+            <Trash2 /> Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ),
   }),
 ]);

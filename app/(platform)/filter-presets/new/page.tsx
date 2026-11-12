@@ -5,6 +5,7 @@ import { listFilterPresets } from "@/lib/data/filter-presets";
 import { listSearchBoxes } from "@/lib/data/search-boxes";
 import { getFilterableFields, getGeneralSettings } from "@/lib/data/settings";
 import type { FilterPresetFormValues } from "@/lib/types";
+import { FreshOnReturn } from "@/components/forms/fresh-on-return";
 
 export const metadata: Metadata = { title: "New filter preset" };
 
@@ -41,15 +42,17 @@ export default async function NewFilterPresetPage() {
         title="New filter preset"
         description="Build the criteria once, then start campaigns from it or load it into any campaign's criteria."
       />
-      <PresetEditor
-        presetId={null}
-        defaultValues={EMPTY_PRESET}
-        fields={fields}
-        searchBoxes={searchBoxes}
-        presets={presets}
-        defaultThreshold={settings.strongMatchThreshold}
-        usedIn={[]}
-      />
+      <FreshOnReturn>
+        <PresetEditor
+          presetId={null}
+          defaultValues={EMPTY_PRESET}
+          fields={fields}
+          searchBoxes={searchBoxes}
+          presets={presets}
+          defaultThreshold={settings.strongMatchThreshold}
+          usedIn={[]}
+        />
+      </FreshOnReturn>
     </>
   );
 }

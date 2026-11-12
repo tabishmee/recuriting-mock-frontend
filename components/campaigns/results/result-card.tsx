@@ -6,14 +6,14 @@ import type { CampaignResultRow } from "@/lib/data/campaign-results";
 import { cn } from "@/lib/utils/cn";
 
 /** Compact profile card for the results board. */
-export function ResultCard({ row }: { row: CampaignResultRow }) {
+export function ResultCard({ row, campaignId }: { row: CampaignResultRow; campaignId: string }) {
   const requiredOk = row.requiredMet === row.requiredTotal;
   const excluded = row.excludedBy.length > 0 && !row.override;
   return (
     <div className="flex flex-col gap-2">
       <div className="min-w-0">
         <Link
-          href={`/profiles/${row.profileId}`}
+          href={`/campaigns/${campaignId}/profiles/${row.profileId}`}
           className="block truncate text-sm font-medium text-ink hover:text-accent hover:underline"
         >
           {row.company}

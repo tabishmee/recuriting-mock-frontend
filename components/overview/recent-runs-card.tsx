@@ -21,7 +21,7 @@ export function RecentRunsCard({ runs }: { runs: RunListItem[] }) {
           return (
             <li key={run.id}>
               <Link
-                href={`/sync-logs?run=${run.id}`}
+                href={run.campaignId ? `/campaigns/${run.campaignId}/logs?run=${run.id}` : `/sync-logs?run=${run.id}`}
                 className="flex items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-surface-muted"
               >
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-sunken text-ink-muted">

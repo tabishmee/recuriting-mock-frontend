@@ -1,173 +1,124 @@
+import { campaignsApi, type MatchingInput } from "@/lib/api/campaigns";
 import { buildDescribeContext, describeCriteriaText, type DescribeContext } from "@/lib/matching/describe";
 import { flattenRules } from "@/lib/matching/tree";
 import type { MatchSummary, Outcome } from "@/lib/matching/types";
-import type { MockDatabase } from "@/lib/mock/store";
-import type {
-  Campaign,
-  CriteriaGroup,
-  DataIssue,
-  Importance,
-  MatchStatus,
-  Page,
-  ResultOverride,
-  SortParam,
-} from "@/lib/types";
-import { compareBy, paginate, readDb } from "./db";
-import {
-  evaluateCampaign,
-  evaluateMatching,
-  summarizeCampaign,
-  summarizeMatching,
-  type CampaignEvaluation,
-  type CampaignRef,
-  type MatchingSettings,
-} from "./matching-service";
+import type { CampaignInsightsData, MatchRow } from "@/lib/schemas/campaign-api";
+import type { Campaign, CriteriaGroup, Importance, MatchStatus, Page, SortParam } from "@/lib/types";
+import { getCampaign } from "./campaigns";
+import { live, orNull } from "./live";
+import { listSearchBoxes } from "./search-boxes";
+import { getFieldLibrary } from "./settings";
 
 export type ResultTab = MatchStatus | "all" | "review";
 
 export type CriterionCheck = { ruleId: string; label: string; importance: Importance; outcome: Outcome };
 
-export type CampaignResultRow = {
-  profileId: string;
-  company: string;
-  state: string | null;
-  email: string | null;
-  hasUsableEmail: boolean;
-  /** Effective status (override wins over computed). */
-  status: MatchStatus;
-  computedStatus: MatchStatus;
-  override: ResultOverride | null;
-  needsReview: boolean;
-  /** Other active campaigns already recruiting this profile; non-empty means excluded here. */
-  excludedBy: CampaignRef[];
-  requiredMet: number;
-  requiredTotal: number;
-  preferredPct: number;
-  preferredTotal: number;
-  /** Preferred criteria counted as met because the value is missing (Include missing fields). */
-  preferredAssumed: number;
-  flags: DataIssue[];
-  checks: CriterionCheck[];
-};
+/** One profile in a campaign's results, with a readable line per criterion. */
+export type CampaignResultRow = Omit<MatchRow, "outcomes"> & { checks: CriterionCheck[] };
 
 export type ResultQuery = { tab: ResultTab; page: number; pageSize: number; sort: SortParam };
 
-const STATUS_ORDER: Record<MatchStatus, number> = { strong: 0, possible: 1, ncq: 2 };
-
-const SORTABLE: Record<string, (row: CampaignEvaluation) => string | number | null> = {
-  company: (row) => row.profile.legalCompanyName,
-  state: (row) => row.profile.state,
-  status: (row) => STATUS_ORDER[row.status],
-  requiredMet: (row) => row.evaluation.requiredMet,
-  preferredPct: (row) => row.evaluation.preferredPct,
-};
-
-const describeContext = (db: MockDatabase) => buildDescribeContext(db.fields, db.searchBoxes);
-
-function inTab(row: CampaignEvaluation, tab: ResultTab): boolean {
-  if (tab === "all") return true;
-  if (tab === "review") return row.needsReview;
-  return row.status === tab;
+/** Labels come from the field library and search boxes, which the dashboard already has. */
+async function describeContext(): Promise<DescribeContext> {
+  const [fields, searchBoxes] = await Promise.all([getFieldLibrary(), listSearchBoxes()]);
+  return buildDescribeContext(fields, searchBoxes);
 }
 
-function sortRows(rows: CampaignEvaluation[], sort: SortParam): CampaignEvaluation[] {
-  const sorter = sort ? SORTABLE[sort.id] : undefined;
-  if (sorter && sort) return rows.sort(compareBy(sorter, sort.desc));
-  return rows.sort(
-    (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.evaluation.preferredPct - a.evaluation.preferredPct,
-  );
-}
-
-function toRow(result: CampaignEvaluation, criteria: CriteriaGroup, context: DescribeContext): CampaignResultRow {
-  const { profile, evaluation } = result;
+function toRow({ outcomes, ...row }: MatchRow, criteria: CriteriaGroup, context: DescribeContext): CampaignResultRow {
   return {
-    profileId: profile.id,
-    company: profile.legalCompanyName,
-    state: profile.state,
-    email: profile.credentialingEmail,
-    hasUsableEmail: evaluation.hasUsableEmail,
-    status: result.status,
-    computedStatus: result.computedStatus,
-    override: result.override,
-    needsReview: result.needsReview,
-    excludedBy: result.excludedBy,
-    requiredMet: evaluation.requiredMet,
-    requiredTotal: evaluation.requiredTotal,
-    preferredPct: evaluation.preferredPct,
-    preferredTotal: evaluation.preferredTotal,
-    preferredAssumed: evaluation.preferredAssumed,
-    flags: profile.dataIssues,
+    ...row,
     checks: flattenRules(criteria).map((rule) => ({
       ruleId: rule.id,
       label: describeCriteriaText({ ...rule, importance: "required" }, context),
       importance: rule.importance,
-      outcome: evaluation.outcomes[rule.id] ?? "missing",
+      outcome: outcomes[rule.id] ?? "missing",
     })),
   };
 }
-
-function selectRows(db: MockDatabase, campaign: Campaign, tab: ResultTab, sort: SortParam) {
-  return sortRows(evaluateCampaign(db, campaign).filter((row) => inTab(row, tab)), sort);
-}
-
-const findCampaign = (db: MockDatabase, id: string) => db.campaigns.find((candidate) => candidate.id === id);
 
 export async function getCampaignResults(
   campaignId: string,
   query: ResultQuery,
 ): Promise<(Page<CampaignResultRow> & { summary: MatchSummary }) | null> {
-  return readDb((db) => {
-    const campaign = findCampaign(db, campaignId);
-    if (!campaign) return null;
-    const context = describeContext(db);
-    const page = paginate(selectRows(db, campaign, query.tab, query.sort), query.page, query.pageSize);
-    return {
-      ...page,
-      rows: page.rows.map((row) => toRow(row, campaign.criteria, context)),
-      summary: summarizeCampaign(db, campaign),
-    };
-  });
+  const [campaign, results, context] = await Promise.all([
+    getCampaign(campaignId),
+    orNull(() => campaignsApi.results(campaignId, query)),
+    describeContext(),
+  ]);
+  if (!campaign || !results) return null;
+  return {
+    rows: results.data.map((row) => toRow(row, campaign.criteria, context)),
+    total: results.meta.total,
+    page: results.meta.page,
+    pageSize: results.meta.pageSize,
+    summary: results.summary,
+  };
+}
+
+export type RuleInsight = { ruleId: string; label: string; importance: Importance; pass: number; fail: number; missing: number };
+
+/** Everything the Results tab charts: counts, funnel, states, per-criterion outcomes and data flags. */
+export type CampaignInsights = Omit<CampaignInsightsData, "rules"> & {
+  campaign: Campaign;
+  rules: RuleInsight[];
+  /** Counts recorded by the latest matching runs, oldest first. */
+  trend: { at: string; strong: number; possible: number }[];
+};
+
+const TREND_RUNS = 12;
+
+export async function getCampaignInsights(campaignId: string): Promise<CampaignInsights | null> {
+  const [campaign, insights, runs, context] = await Promise.all([
+    getCampaign(campaignId),
+    orNull(() => campaignsApi.insights(campaignId)),
+    orNull(() => campaignsApi.runs(campaignId)),
+    describeContext(),
+  ]);
+  if (!campaign || !insights) return null;
+  const trend = (runs ?? [])
+    .filter((run) => run.status === "succeeded")
+    .slice(0, TREND_RUNS)
+    .reverse()
+    .map((run) => ({ at: run.startedAt, strong: run.strong, possible: run.possible }));
+  const counts = new Map(insights.rules.map((rule) => [rule.ruleId, rule]));
+  const rules = flattenRules(campaign.criteria).map((rule) => ({
+    ruleId: rule.id,
+    label: describeCriteriaText({ ...rule, importance: "required" }, context),
+    importance: rule.importance,
+    pass: counts.get(rule.id)?.pass ?? 0,
+    fail: counts.get(rule.id)?.fail ?? 0,
+    missing: counts.get(rule.id)?.missing ?? 0,
+  }));
+  return { ...insights, campaign, rules, trend };
 }
 
 export type BoardColumn = { status: MatchStatus; total: number; rows: CampaignResultRow[] };
 
 /** The first `perColumn` rows of each status, for the Kanban view. */
 export async function getCampaignBoard(campaignId: string, perColumn: number): Promise<BoardColumn[] | null> {
-  return readDb((db) => {
-    const campaign = findCampaign(db, campaignId);
-    if (!campaign) return null;
-    const context = describeContext(db);
-    return (["strong", "possible", "ncq"] as const).map((status) => {
-      const rows = selectRows(db, campaign, status, null);
-      return { status, total: rows.length, rows: rows.slice(0, perColumn).map((row) => toRow(row, campaign.criteria, context)) };
-    });
-  });
+  const [campaign, board, context] = await Promise.all([
+    getCampaign(campaignId),
+    orNull(() => campaignsApi.board(campaignId, perColumn)),
+    describeContext(),
+  ]);
+  if (!campaign || !board) return null;
+  return board.map((column) => ({ ...column, rows: column.rows.map((row) => toRow(row, campaign.criteria, context)) }));
 }
 
 /** Every row in a tab, for CSV/Excel export. */
-export async function getCampaignExport(campaignId: string, tab: ResultTab) {
-  return readDb((db) => {
-    const campaign = findCampaign(db, campaignId);
-    if (!campaign) return null;
-    const context = describeContext(db);
-    const rows = selectRows(db, campaign, tab, null).map((row) => toRow(row, campaign.criteria, context));
-    return { campaign, rows };
-  });
+export async function getCampaignExport(campaignId: string, tab: ResultTab): Promise<{ campaign: Campaign; rows: CampaignResultRow[] } | null> {
+  const [exported, context] = await Promise.all([orNull(() => campaignsApi.export(campaignId, tab)), describeContext()]);
+  if (!exported) return null;
+  return { campaign: exported.campaign, rows: exported.rows.map((row) => toRow(row, exported.campaign.criteria, context)) };
 }
 
 export async function getCampaignSummary(campaignId: string): Promise<MatchSummary | null> {
-  return readDb((db) => {
-    const campaign = findCampaign(db, campaignId);
-    return campaign ? summarizeCampaign(db, campaign) : null;
-  });
+  return orNull(() => campaignsApi.summary(campaignId));
 }
 
-export type EstimateInput = MatchingSettings & {
-  /** The campaign being edited, so it never excludes against itself. */
-  campaignId?: string;
-};
+export type EstimateInput = MatchingInput;
 
-/** Live estimate while criteria are edited; the same evaluate path as results, without overrides. */
-export async function estimateMatching({ campaignId, ...settings }: EstimateInput): Promise<MatchSummary> {
-  return readDb((db) => summarizeMatching(evaluateMatching(db, settings, { campaignId })));
+/** Live estimate while criteria are edited; the same matching path as results, without overrides. */
+export async function estimateMatching(input: EstimateInput): Promise<MatchSummary> {
+  return live(() => campaignsApi.estimate(input));
 }

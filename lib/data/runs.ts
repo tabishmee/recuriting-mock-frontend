@@ -1,88 +1,74 @@
-import { createMockId, type MockDatabase } from "@/lib/mock/store";
-import type { Campaign, Page, Run, RunFilters, SortParam } from "@/lib/types";
-import { now } from "@/lib/utils/clock";
-import { compareBy, paginate, readDb } from "./db";
-import { summarizeCampaign } from "./matching-service";
-
-export type RunQuery = { page: number; pageSize: number; filters: RunFilters; sort: SortParam };
+import { campaignsApi } from "@/lib/api/campaigns";
+import { syncApi } from "@/lib/api/sync";
+import type { CampaignRun } from "@/lib/schemas/campaign-api";
+import type { Run, SyncRun } from "@/lib/types";
+import { live } from "./live";
 
 export type RunListItem = Omit<Run, "recordErrors"> & {
   campaignName: string | null;
   recordErrorCount: number;
 };
 
-function toListItem(db: MockDatabase, run: Run): RunListItem {
-  const { recordErrors, ...rest } = run;
-  const campaign = run.campaignId ? db.campaigns.find((candidate) => candidate.id === run.campaignId) : null;
-  return { ...rest, campaignName: campaign?.name ?? null, recordErrorCount: recordErrors.length };
+/** A matching run in the shared run shape: "updated" is the pool (Strong + Possible), "flagged" needs review. */
+function fromMatching(run: CampaignRun): RunListItem {
+  return {
+    id: run.id,
+    type: "matching",
+    campaignId: run.campaignId,
+    campaignName: run.campaignName,
+    startedAt: run.startedAt,
+    durationMs: run.durationMs,
+    processed: run.processed,
+    added: 0,
+    updated: run.strong + run.possible,
+    flagged: run.review,
+    errors: run.status === "failed" ? 1 : 0,
+    status: run.status,
+    triggeredBy: run.triggeredBy,
+    recordErrorCount: 0,
+  };
 }
 
-const SORTABLE: Record<string, (run: RunListItem) => string | number> = {
-  startedAt: (run) => run.startedAt,
-  durationMs: (run) => run.durationMs,
-  processed: (run) => run.processed,
-  flagged: (run) => run.flagged,
-  errors: (run) => run.errors,
-};
-
-export async function listRuns(query: RunQuery): Promise<Page<RunListItem>> {
-  return readDb((db) => {
-    const { type, status } = query.filters;
-    const items = db.runs
-      .filter((run) => (!type.length || type.includes(run.type)) && (!status.length || status.includes(run.status)))
-      .map((run) => toListItem(db, run));
-    const sorter = query.sort ? SORTABLE[query.sort.id] : undefined;
-    if (sorter && query.sort) items.sort(compareBy(sorter, query.sort.desc));
-    return paginate(items, query.page, query.pageSize);
-  });
+function fromSync(run: SyncRun): RunListItem {
+  return {
+    id: run.id,
+    type: "sync",
+    campaignId: null,
+    campaignName: null,
+    startedAt: run.startedAt,
+    durationMs: run.durationMs ?? 0,
+    processed: run.fetched,
+    added: run.created,
+    updated: run.updated,
+    flagged: run.invalidValues,
+    errors: run.status === "failed" ? 1 : 0,
+    status: run.status === "failed" ? "failed" : "succeeded",
+    triggeredBy: run.triggeredBy ?? run.trigger,
+    recordErrorCount: 0,
+  };
 }
 
-export async function getRun(id: string): Promise<Run | null> {
-  return readDb((db) => db.runs.find((run) => run.id === id) ?? null);
+/** Finished real syncs (previews and the one in progress are left out), newest first. */
+async function finishedSyncs(limit: number): Promise<RunListItem[]> {
+  const { data } = await syncApi.runs({ page: 1, pageSize: limit, filters: { status: ["succeeded", "failed"], trigger: [], mode: ["sync"] } });
+  return data.map(fromSync);
 }
 
+/** The latest sync and matching runs together, newest first. */
 export async function getRecentRuns(limit: number): Promise<RunListItem[]> {
-  return readDb((db) => db.runs.slice(0, limit).map((run) => toListItem(db, run)));
+  const [syncs, matching] = await live(() => Promise.all([finishedSyncs(limit), campaignsApi.recentRuns(limit)]));
+  return [...syncs, ...matching.map(fromMatching)].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, limit);
 }
 
 export async function getCampaignRuns(campaignId: string): Promise<RunListItem[]> {
-  return readDb((db) => db.runs.filter((run) => run.campaignId === campaignId).map((run) => toListItem(db, run)));
+  return (await live(() => campaignsApi.runs(campaignId))).map(fromMatching);
 }
 
 /** Oldest-first sync history for trend charts. */
 export async function getSyncHistory(limit: number): Promise<RunListItem[]> {
-  return readDb((db) =>
-    db.runs
-      .filter((run) => run.type === "sync")
-      .slice(0, limit)
-      .reverse()
-      .map((run) => toListItem(db, run)),
-  );
+  return (await live(() => finishedSyncs(limit))).reverse();
 }
 
-export async function getLatestSync(): Promise<Run | null> {
-  return readDb((db) => db.runs.find((run) => run.type === "sync") ?? null);
-}
-
-/** Called inside a write when a campaign is (re-)matched. */
-export function recordMatchingRun(db: MockDatabase, campaign: Campaign, triggeredBy: string) {
-  const summary = summarizeCampaign(db, campaign);
-  db.runs = [
-    {
-      id: createMockId("run-match"),
-      type: "matching",
-      campaignId: campaign.id,
-      startedAt: now().toISOString(),
-      durationMs: 3_200,
-      processed: summary.total,
-      added: 0,
-      updated: summary.strong + summary.possible,
-      flagged: summary.review,
-      errors: 0,
-      status: "succeeded",
-      triggeredBy,
-      recordErrors: [],
-    },
-    ...db.runs,
-  ];
+export async function getLatestSync(): Promise<RunListItem | null> {
+  return (await live(() => finishedSyncs(1)))[0] ?? null;
 }

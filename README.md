@@ -2,11 +2,11 @@
 
 The internal campaign platform. Admins build structured campaigns (criteria with Required/Preferred rules, nested AND/OR groups and Gorilla Search-style search boxes) that sort synced contractor profiles into **Strong Match**, **Possible Match** and **Not Currently Qualified**.
 
-This build runs on **mock data only**. The data layer is shaped so the PostgreSQL + Zoho Analytics backend can replace it without touching components.
+Profiles, sync logs, campaigns, criteria fields, filter presets, search boxes, matching results and general settings come from the `recruiting-backend` API. People, sign-in and campaign content (templates, question sets, drip timing) are still kept in an in-memory store in this app.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000 (redirects to /overview; /login shows the mocked sign-in)
+npm run dev        # http://localhost:3000 (redirects to /overview; /login is the sign-in page)
 npm run lint
 npm run build
 npm test           # Vitest: matching engine, criteria validation, data layer
@@ -38,8 +38,8 @@ components/
 config/                         Navigation, campaign types, operators, field library, constants
 lib/
   data/                         Repositories, one per domain (the only data entry point)
-  mock/                         Seeded faker generators + fixtures + in-memory store
-  matching/                     evaluate.ts (pure) + describe, rules, tree helpers, tests
+  mock/                         In-memory store for users, sign-in and campaign content
+  matching/                     Criteria tree helpers and readable rule labels (matching itself runs in the API)
   actions/                      Server actions: validate with zod → call repositories → revalidate
   schemas/                      All zod schemas (forms, domain records, URL query parsing)
   types/                        Domain types inferred from the schemas
@@ -56,8 +56,9 @@ Conventions:
 - **Matching options** (wizard step 2, under the criteria):
   - *Include missing fields*: a Preferred criterion whose value is blank in the data counts as **met** toward the Strong Match threshold, so incomplete profiles stay in the pool. A missing **Required** value is unchanged: Possible Match + Needs review.
   - *Exclude candidates in other campaigns*: off, any other **active** campaign, or specific campaigns. A profile that is Strong or Possible (after manual statuses) in one of those campaigns becomes Not Currently Qualified here, with an "In another campaign" badge and the campaign names in the row details and exports. Source campaigns are judged on their own rules only, so two campaigns can never exclude each other in a loop. A manual status still wins.
+- **Deleting** always asks first (`components/ui/confirm-delete-dialog.tsx`). A campaign can be deleted from its header, its table row or its board card; its runs and manual statuses go with it, profiles never do. A search box that a campaign still uses can't be deleted, and the dialog names the campaigns.
 - **Filter presets** are saved, reusable criteria (`/filter-presets`). Start a campaign from one (`/campaigns/new?preset=<id>`) or load one inside any criteria builder. Campaigns copy the criteria, so editing or deleting a preset never changes a campaign; "Used in" counts campaigns whose criteria are logically identical (`criteriaSignature`).
-- **One matching path.** `lib/matching/evaluate.ts` is used by the builder's live estimate (server action), the campaign results, the exports and the profile detail. Tests live next to it.
+- **One matching path.** The API matches profiles for the builder's live estimate, the campaign results, the board and the exports, so they always agree.
 
 ## Design tokens
 
@@ -82,7 +83,7 @@ Type: Inter via `next/font`, tabular numbers on counts and tables; page title 24
 
 ## Profiles come from the API
 
-The Profiles list and detail pages read real synced data from `recruiting-backend` (Zoho Analytics → Neon Postgres). Everything else still runs on mock data.
+The Profiles list and detail pages read real synced data from `recruiting-backend` (Zoho Analytics → Neon Postgres). Campaign data comes from the API too (see below).
 
 - `lib/api/client.ts` is a small fetch client with request/response interceptors, error mapping (`ApiError`) and zod-validated responses. `lib/api/server.ts` configures it (API key, request id, 15 s timeout, slow-call warnings) and is server-only, so the key never reaches the browser.
 - `lib/api/profiles.ts` defines the endpoints; `lib/data/profiles.ts` is still the only thing pages call.
@@ -92,6 +93,14 @@ The Profiles list and detail pages read real synced data from `recruiting-backen
 - **Advanced filters:** the right-hand panel filters on any column (value lists load on demand through a server action). Applied filters live in the URL as `?filters=[...]` and show as removable chips.
 - **Caching:** profile data functions use `"use cache"` (pages about a minute, reference data a few minutes); the backend caches too.
 
+## Campaigns, presets and search boxes come from the API
+
+`lib/api/campaigns.ts` holds the typed clients; `lib/data/campaigns.ts`, `campaign-results.ts`, `filter-presets.ts`, `search-boxes.ts`, `settings.ts` and `runs.ts` call them and keep the function names the pages already used. Matching (statuses, scores, exclusions, overrides) runs in the API over the real profiles; this app only adds the readable label for each criterion (`lib/matching/describe.ts`). Writes go through `lib/actions/*`, which turn API errors a user can act on into form messages (`callApi` in `lib/actions/helpers.ts`).
+
+A campaign has five tabs: **Results** (charts: match split, funnel, per-criterion pass rates, trend across runs, score distribution, top states, data issues), **Profiles** (the matched profiles as a table or board, with the Export popup), Criteria, Content and Logs. A profile opened from a campaign stays under `/campaigns/[id]/profiles/[profileId]`, so "back" returns to that campaign. Chart fills live in `config/chart-colors.ts`; chart components in `components/charts/`.
+
+Forms on "new" and "edit" pages are wrapped in `components/forms/fresh-on-return.tsx`, because Next keeps a visited page alive in the background: without it a wizard would reopen showing the last campaign.
+
 ## Sync & Logs comes from the API
 
 The Sync & Logs page shows real Zoho syncs from `recruiting-backend` (`lib/api/sync.ts`, `lib/data/sync.ts`, `components/sync/`):
@@ -99,27 +108,13 @@ The Sync & Logs page shows real Zoho syncs from `recruiting-backend` (`lib/api/s
 - **Run sync** starts a sync or a preview (nothing saved) in the background on the server; viewers can't start one.
 - **Schedule** (admins): daily or weekly at a time and time zone, switched on and off from the card. The server runs it, even when nobody is signed in.
 - While a sync runs the page refreshes every 3 seconds to show its progress, and the top bar shows "Syncing…".
-- The campaign Logs tab and the Overview still use demo matching runs.
+- The campaign Logs tab and the Overview show real matching runs and syncs.
 
-## Swapping the mock repositories for the real API
+## What is still kept in this app
 
 Components and pages only import from `lib/data/*` (reads) and `lib/actions/*` (writes). They never import `lib/mock`.
 
-1. **Replace each repository body.** Every function is already `async` and returns the final typed shape, for example `getProfiles({ page, pageSize, filters, sort }) → { rows, total, page, pageSize }`. Swap the `readDb(...)` / `writeDb(...)` call for a `fetch` to the API or a database query, and keep the signature. A sketch:
-
-   ```ts
-   // lib/data/profiles.ts
-   export async function getProfiles(query: ProfileQuery): Promise<Page<ProfileListItem>> {
-     const response = await fetch(`${API_URL}/profiles?${toSearchParams(query)}`, { cache: "no-store" });
-     return pageSchema(profileListItemSchema).parse(await response.json()); // validate with the existing zod schemas
-   }
-   ```
-
-2. **Move matching to the backend when ready.** `evaluateProfile` is pure, so the API can run the same logic (or a SQL equivalent) and return `CampaignResultRow`s. Until then, `lib/data/matching-service.ts` evaluates in memory and caches per criteria tree.
-3. **Remove the mock seam.** Delete `lib/mock/` and `lib/data/db.ts`. Change `lib/utils/clock.ts` to return `new Date()`; the mock world is pinned to a fixed instant so relative times stay deterministic.
-4. **Auth.** Move the `credentials` map into a `user_credentials` table (password hash, `must_change`, `uses_default_password`). `lib/data/auth.ts` is the only file that reads it.
-
-Server actions already validate their input with the same zod schemas the forms use, so they need no changes.
+`lib/mock/store.ts` is an in-memory store for the three things the API doesn't hold yet: users, their password hashes, and campaign content (email templates, question sets, drip sequences). It resets when the server restarts. To move one to the API, replace the `readDb(...)` / `writeDb(...)` call in its `lib/data/*` file with an API call and keep the function signature; `lib/data/auth.ts` is the only file that reads credentials.
 
 ## Sign-in
 
@@ -131,8 +126,6 @@ Email and password, no third-party sign-in.
 - **Sessions** are HTTP-only cookies signed with HMAC-SHA-256 (`lib/auth/session-token.ts`), valid for 12 hours. `proxy.ts` redirects signed-out visitors to `/login` (API calls get 401); server actions re-check the user, and admin-only actions check the role.
 - **Set `AUTH_SECRET`** in every deployed environment (Vercel, VPS), e.g. `openssl rand -base64 32`. Without it a development secret is used and a warning is logged.
 
-## Mock data
+## Starter data
 
-Seeded with `@faker-js/faker`, so it's identical on every boot: 2,000 profiles (US/CAN contractors with services, clients, statuses and about 24% carrying data-issue flags such as `name@@company.com`), 6 campaigns across all four types (CORE Storm Response has both matching options on), 7 filter presets, 4 search boxes, 3 email templates, 3 question sets, 2 drip sequences and 20 sync/matching runs. Edits made in the UI persist in memory until the server restarts.
-
-Out of scope by design: free-text / natural-language search, a sales dashboard, and actually sending email.
+The in-memory store starts with 6 demo users, 3 email templates, 3 question sets and 2 drip sequences (`lib/mock/fixtures.ts`, `lib/mock/content.ts`). Campaigns, presets and search boxes start empty and are saved in the API's database.

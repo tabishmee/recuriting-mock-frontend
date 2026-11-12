@@ -1,11 +1,11 @@
-import { buildDescribeContext, ruleSubject } from "@/lib/matching/describe";
-import { cloneWithNewIds, criteriaSignature, flattenRules } from "@/lib/matching/tree";
+import { filterPresetsApi, type Actor } from "@/lib/api/campaigns";
+import { buildDescribeContext, ruleSubject, type DescribeContext } from "@/lib/matching/describe";
+import { flattenRules } from "@/lib/matching/tree";
 import type { MatchSummary } from "@/lib/matching/types";
-import { createMockId, type MockDatabase } from "@/lib/mock/store";
 import type { CampaignStatus, FilterPreset, FilterPresetFormValues } from "@/lib/types";
-import { now } from "@/lib/utils/clock";
-import { readDb, writeDb } from "./db";
-import { summarize } from "./matching-service";
+import { live, orNull } from "./live";
+import { listSearchBoxes } from "./search-boxes";
+import { getFieldLibrary } from "./settings";
 
 export type PresetUsage = { id: string; name: string; status: CampaignStatus };
 
@@ -22,99 +22,55 @@ export type FilterPresetSummary = FilterPreset & {
   usedIn: PresetUsage[];
 };
 
-const byRecent = (a: FilterPreset, b: FilterPreset) => b.updatedAt.localeCompare(a.updatedAt);
+type ApiSummary = Awaited<ReturnType<typeof filterPresetsApi.summary>>;
 
-function usage(db: MockDatabase, preset: FilterPreset): PresetUsage[] {
-  const signature = criteriaSignature(preset.criteria);
-  return db.campaigns
-    .filter((campaign) => criteriaSignature(campaign.criteria) === signature)
-    .map(({ id, name, status }) => ({ id, name, status }));
-}
-
-function toSummary(db: MockDatabase, preset: FilterPreset): FilterPresetSummary {
-  const context = buildDescribeContext(db.fields, db.searchBoxes);
+function toSummary(preset: ApiSummary, context: DescribeContext): FilterPresetSummary {
   const rules = flattenRules(preset.criteria);
   const required = rules.filter((rule) => rule.importance === "required").length;
   return {
     ...preset,
-    createdByName: db.users.find((user) => user.id === preset.createdBy)?.name ?? "Unknown",
     requiredCount: required,
     preferredCount: rules.length - required,
     subjects: [...new Set(rules.map((rule) => ruleSubject(rule, context)))],
-    estimate: summarize(db, preset.criteria),
-    usedIn: usage(db, preset),
   };
+}
+
+async function describeContext(): Promise<DescribeContext> {
+  const [fields, searchBoxes] = await Promise.all([getFieldLibrary(), listSearchBoxes()]);
+  return buildDescribeContext(fields, searchBoxes);
 }
 
 /** Lightweight list for the criteria builder's "Load preset" menu. */
 export async function listFilterPresets(): Promise<FilterPreset[]> {
-  return readDb((db) => [...db.filterPresets].sort(byRecent));
+  return live(() => filterPresetsApi.list());
 }
 
 export async function listFilterPresetSummaries(): Promise<FilterPresetSummary[]> {
-  return readDb((db) => [...db.filterPresets].sort(byRecent).map((preset) => toSummary(db, preset)));
+  const [presets, context] = await Promise.all([live(() => filterPresetsApi.summaries()), describeContext()]);
+  return presets.map((preset) => toSummary(preset, context));
 }
 
 export async function getFilterPresetSummary(id: string): Promise<FilterPresetSummary | null> {
-  return readDb((db) => {
-    const preset = db.filterPresets.find((candidate) => candidate.id === id);
-    return preset ? toSummary(db, preset) : null;
-  });
+  const [preset, context] = await Promise.all([orNull(() => filterPresetsApi.summary(id)), describeContext()]);
+  return preset ? toSummary(preset, context) : null;
 }
 
 export async function getFilterPreset(id: string): Promise<FilterPreset | null> {
-  return readDb((db) => db.filterPresets.find((preset) => preset.id === id) ?? null);
+  return orNull(() => filterPresetsApi.get(id));
 }
 
 /** Creates a preset, or updates one when `id` is given. Null when the preset to update is gone. */
-export async function saveFilterPreset(
-  values: FilterPresetFormValues,
-  options: { id?: string; createdBy: string },
-): Promise<FilterPreset | null> {
-  return writeDb((db) => {
-    const timestamp = now().toISOString();
-    if (options.id) {
-      const existing = db.filterPresets.find((preset) => preset.id === options.id);
-      if (!existing) return null;
-      Object.assign(existing, values, { updatedAt: timestamp });
-      return existing;
-    }
-    const preset: FilterPreset = {
-      ...values,
-      id: createMockId("fp"),
-      createdBy: options.createdBy,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-    db.filterPresets = [preset, ...db.filterPresets];
-    return preset;
-  });
+export async function saveFilterPreset(values: FilterPresetFormValues, options: { id?: string; actor: Actor }): Promise<FilterPreset | null> {
+  if (!options.id) return filterPresetsApi.create(values, options.actor);
+  const { id, actor } = options;
+  return orNull(() => filterPresetsApi.update(id, values, actor));
 }
 
-export async function duplicateFilterPreset(id: string, createdBy: string): Promise<FilterPreset | null> {
-  return writeDb((db) => {
-    const source = db.filterPresets.find((preset) => preset.id === id);
-    if (!source) return null;
-    const timestamp = now().toISOString();
-    const copy: FilterPreset = {
-      ...source,
-      id: createMockId("fp"),
-      name: `${source.name} (copy)`.slice(0, 80),
-      criteria: cloneWithNewIds(source.criteria),
-      createdBy,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-    db.filterPresets = [copy, ...db.filterPresets];
-    return copy;
-  });
+export async function duplicateFilterPreset(id: string, actor: Actor): Promise<FilterPreset | null> {
+  return orNull(() => filterPresetsApi.duplicate(id, actor));
 }
 
 /** Campaigns keep their own copy of the criteria, so deleting a preset never changes one. */
 export async function deleteFilterPreset(id: string): Promise<boolean> {
-  return writeDb((db) => {
-    const before = db.filterPresets.length;
-    db.filterPresets = db.filterPresets.filter((preset) => preset.id !== id);
-    return db.filterPresets.length < before;
-  });
+  return (await orNull(async () => (await filterPresetsApi.remove(id), true))) ?? false;
 }

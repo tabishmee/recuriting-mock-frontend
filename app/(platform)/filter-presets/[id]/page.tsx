@@ -11,6 +11,7 @@ import { getFilterPresetSummary, listFilterPresets } from "@/lib/data/filter-pre
 import { listSearchBoxes } from "@/lib/data/search-boxes";
 import { getFilterableFields, getGeneralSettings } from "@/lib/data/settings";
 import { formatDate } from "@/lib/utils/format";
+import { FreshOnReturn } from "@/components/forms/fresh-on-return";
 
 export const metadata: Metadata = { title: "Edit filter preset" };
 
@@ -49,16 +50,18 @@ export default async function EditFilterPresetPage({ params }: PageProps<"/filte
           </>
         }
       />
-      <PresetEditor
-        key={preset.updatedAt}
-        presetId={preset.id}
-        defaultValues={{ name: preset.name, description: preset.description, criteria: preset.criteria }}
-        fields={fields}
-        searchBoxes={searchBoxes}
-        presets={presets.filter((candidate) => candidate.id !== preset.id)}
-        defaultThreshold={settings.strongMatchThreshold}
-        usedIn={preset.usedIn}
-      />
+      <FreshOnReturn>
+        <PresetEditor
+          key={preset.updatedAt}
+          presetId={preset.id}
+          defaultValues={{ name: preset.name, description: preset.description, criteria: preset.criteria }}
+          fields={fields}
+          searchBoxes={searchBoxes}
+          presets={presets.filter((candidate) => candidate.id !== preset.id)}
+          defaultThreshold={settings.strongMatchThreshold}
+          usedIn={preset.usedIn}
+        />
+      </FreshOnReturn>
     </>
   );
 }

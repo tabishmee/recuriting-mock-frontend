@@ -1,12 +1,13 @@
 import { SimpleBarChart } from "@/components/charts/simple-bar-chart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { RunListItem } from "@/lib/data/runs";
-import { formatDate } from "@/lib/utils/format";
+import { formatDateTime } from "@/lib/utils/format";
 
-/** Records updated per nightly sync. A failed run shows as an empty slot. */
+/** Records updated per sync. A failed run shows as an empty slot. */
 export function SyncVolumeCard({ syncs }: { syncs: RunListItem[] }) {
   const data = syncs.map((run) => ({
-    label: formatDate(run.startedAt).replace(/, \d{4}$/, ""),
+    // Date and time: there can be several syncs on one day.
+    label: formatDateTime(run.startedAt).replace(/, \d{4}/, ""),
     value: run.updated,
     detail: run.status === "failed" ? "Sync failed, no records changed" : `${run.flagged} flagged`,
   }));
@@ -15,7 +16,7 @@ export function SyncVolumeCard({ syncs }: { syncs: RunListItem[] }) {
       <CardHeader>
         <div>
           <CardTitle>Records updated per sync</CardTitle>
-          <CardDescription>Last {syncs.length} nightly syncs from Zoho Analytics.</CardDescription>
+          <CardDescription>Last {syncs.length} syncs from Zoho Analytics.</CardDescription>
         </div>
       </CardHeader>
       <CardContent>

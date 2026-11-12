@@ -14,6 +14,8 @@ type SheetContentProps = ComponentProps<typeof SheetPrimitive.Content> & {
   title: string;
   description?: string;
   headerMeta?: ReactNode;
+  /** Shown left of the title. */
+  icon?: ReactNode;
   /** Pinned below the scrolling body, e.g. Apply / Cancel. */
   footer?: ReactNode;
 };
@@ -24,6 +26,7 @@ export function SheetContent({
   title,
   description,
   headerMeta,
+  icon,
   footer,
   children,
   ...props
@@ -33,13 +36,14 @@ export function SheetContent({
       <SheetPrimitive.Overlay className={overlayClassName} />
       <SheetPrimitive.Content
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-border bg-surface shadow-pop outline-none data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in",
+          "fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-border bg-surface shadow-pop outline-none will-change-transform data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in",
           className,
         )}
         {...props}
       >
         <header className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
-          <div className="min-w-0">
+          {icon}
+          <div className="min-w-0 flex-1">
             <SheetPrimitive.Title className="text-base font-semibold text-ink">
               {title}
             </SheetPrimitive.Title>

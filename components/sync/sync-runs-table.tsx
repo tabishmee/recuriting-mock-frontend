@@ -4,7 +4,7 @@ import { Eye, RefreshCw } from "lucide-react";
 import { columnHelper } from "@/components/data-table/features";
 import { DataTable } from "@/components/data-table/data-table";
 import { FacetFilter, ResetFilters } from "@/components/data-table/facet-filter";
-import { useUrlState } from "@/components/data-table/use-url-state";
+import { useLocalParam } from "@/components/data-table/use-local-param";
 import type { Page, SyncRun } from "@/lib/types";
 import { formatDateTime, formatDuration, formatNumber } from "@/lib/utils/format";
 import { SyncStatusBadge, triggerLabel } from "./sync-badges";
@@ -88,8 +88,16 @@ const MODE_OPTIONS = [
   { value: "dry_run", label: "Preview" },
 ];
 
-export function SyncRunsTable({ page, selected }: { page: Page<SyncRun>; selected: SyncRun | null }) {
-  const { setParams } = useUrlState();
+type SyncRunsTableProps = {
+  page: Page<SyncRun>;
+  /** The run named by `?run=` when it isn't on this page (a shared link to an older run). */
+  linked: SyncRun | null;
+};
+
+export function SyncRunsTable({ page, linked }: SyncRunsTableProps) {
+  // The row already holds every detail, so the drawer opens and closes without asking the server.
+  const [runId, setRunId] = useLocalParam("run");
+  const selected = runId ? (page.rows.find((run) => run.id === runId) ?? (linked?.id === runId ? linked : null)) : null;
   return (
     <>
       <DataTable
@@ -102,7 +110,7 @@ export function SyncRunsTable({ page, selected }: { page: Page<SyncRun>; selecte
         sort={null}
         getRowId={(row) => row.id}
         initialHidden={["duplicates"]}
-        onRowClick={(row) => setParams({ run: row.id }, { resetPage: false })}
+        onRowClick={(row) => setRunId(row.id)}
         emptyMessage="No sync runs match these filters."
         toolbar={
           <>
@@ -113,7 +121,7 @@ export function SyncRunsTable({ page, selected }: { page: Page<SyncRun>; selecte
           </>
         }
       />
-      <SyncRunSheet run={selected} onClose={() => setParams({ run: null }, { resetPage: false })} />
+      <SyncRunSheet run={selected} onClose={() => setRunId(null)} />
     </>
   );
 }

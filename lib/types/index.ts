@@ -30,13 +30,7 @@ import type {
 } from "@/lib/schemas/criteria";
 import type { filterPresetFormSchema, filterPresetSchema } from "@/lib/schemas/filter-preset";
 import type { fieldDefinitionSchema, fieldTypeSchema } from "@/lib/schemas/field";
-import type {
-  clientSchema,
-  dataIssueSchema,
-  profileFiltersSchema,
-  profileSchema,
-  profileStatusSchema,
-} from "@/lib/schemas/profile";
+import type { dataIssueSchema, profileFiltersSchema } from "@/lib/schemas/profile";
 import type { recordErrorSchema, runFiltersSchema, runSchema, runStatusSchema } from "@/lib/schemas/run";
 import type { searchBoxFormSchema, searchBoxSchema } from "@/lib/schemas/search-box";
 import type {
@@ -55,9 +49,6 @@ export type { SearchableField } from "@/lib/schemas/search-box";
 export type { SortParam } from "@/lib/schemas/queries";
 
 // Profiles & fields
-export type Profile = z.infer<typeof profileSchema>;
-export type ProfileStatus = z.infer<typeof profileStatusSchema>;
-export type Client = z.infer<typeof clientSchema>;
 export type DataIssue = z.infer<typeof dataIssueSchema>;
 export type ProfileFilters = z.infer<typeof profileFiltersSchema>;
 export type ProfileRow = z.infer<typeof profileRowSchema>;
@@ -77,7 +68,6 @@ export type AdvancedFilter = z.infer<typeof advancedFilterSchema>;
 export type AdvancedFilterOp = AdvancedFilter["op"];
 export type FieldDefinition = z.infer<typeof fieldDefinitionSchema>;
 export type FieldType = z.infer<typeof fieldTypeSchema>;
-export type FieldValue = string | number | boolean | string[] | null;
 
 // Criteria
 export type Importance = z.infer<typeof importanceSchema>;

@@ -1,13 +1,18 @@
 import { z } from "zod";
 
+/** Text fields a search box can cover, keyed like the API's field library. */
 export const SEARCHABLE_FIELDS = {
-  servicesPerformed: "Services Performed",
-  legalCompanyName: "Legal Company Name",
-  dba: "DBA",
+  servicesPerformedServicesPerformed: "Services Performed",
   profileName: "Profile Name",
-  mscStrings: "MSC Strings",
-  activeClients: "Active Clients",
-  initialClient: "Initial Client",
+  legalCompanyNameCompanyInformation: "Legal Company Name",
+  dBACompanyInformation: "DBA",
+  profileGroup: "Profile Group",
+  activeClientsOnBoardingInformation: "Active Clients",
+  initialClientOnBoardingInformation: "Initial Client",
+  additionalProgramsSelected: "Additional Programs",
+  certificationTypesSubmitted: "Certifications",
+  licenseTypesSubmitted: "Licenses",
+  softwarePlatformsUsed: "Software Platforms",
 } as const;
 
 export type SearchableField = keyof typeof SEARCHABLE_FIELDS;

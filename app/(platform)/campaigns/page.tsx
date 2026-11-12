@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { DEFAULT_PAGE_SIZE } from "@/config/constants";
 import { CampaignsBoard } from "@/components/campaigns/campaigns-board";
 import { CampaignsTable } from "@/components/campaigns/campaigns-table";
@@ -17,6 +18,12 @@ export default async function CampaignsPage({ searchParams }: PageProps<"/campai
   const view = parseView(params);
   const query = parseCampaignQuery(params);
   const page = await listCampaigns({ ...query, pageSize: view === "board" ? 500 : DEFAULT_PAGE_SIZE });
+  // A page past the end (its last campaign was just deleted) falls back to the last page that has rows.
+  if (!page.rows.length && page.total && query.page > 1) {
+    const last = new URLSearchParams(Object.entries(params).flatMap(([key, value]) => (typeof value === "string" ? [[key, value]] : [])));
+    last.set("page", String(Math.ceil(page.total / page.pageSize)));
+    redirect(`/campaigns?${last}`);
+  }
 
   return (
     <>
