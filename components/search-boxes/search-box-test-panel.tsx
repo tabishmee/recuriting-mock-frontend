@@ -6,21 +6,20 @@ import { SimpleBarChart } from "@/components/charts/simple-bar-chart";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { testSearchBoxAction } from "@/lib/actions/search-boxes";
-import { SEARCHABLE_FIELDS, type SearchableField } from "@/lib/schemas/search-box";
 import { formatNumber, formatPercent } from "@/lib/utils/format";
 
 export type TestResult = { perField: Record<string, number>; total: number; profileCount: number };
-
-const FIELD_LABELS: Record<string, string> = SEARCHABLE_FIELDS;
 
 /** Counts how many profiles each covered field matches, and the union across fields. */
 export function SearchBoxTestPanel({
   terms,
   fields,
+  fieldLabels,
   initialResult,
 }: {
   terms: string[];
-  fields: SearchableField[];
+  fields: string[];
+  fieldLabels: Record<string, string>;
   /** Precomputed on the server for the saved box, so the panel opens with numbers. */
   initialResult: TestResult | null;
 }) {
@@ -63,7 +62,7 @@ export function SearchBoxTestPanel({
               labelValues
               height={Math.max(120, Object.keys(result.perField).length * 36)}
               data={Object.entries(result.perField).map(([field, value]) => ({
-                label: FIELD_LABELS[field] ?? field,
+                label: fieldLabels[field] ?? field,
                 value,
               }))}
             />

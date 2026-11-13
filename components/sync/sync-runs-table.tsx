@@ -3,6 +3,7 @@
 import { Eye, RefreshCw } from "lucide-react";
 import { columnHelper } from "@/components/data-table/features";
 import { DataTable } from "@/components/data-table/data-table";
+import { DATE_FILTER_PARAMS, DateFilter } from "@/components/data-table/date-filter";
 import { FacetFilter, ResetFilters } from "@/components/data-table/facet-filter";
 import { useLocalParam } from "@/components/data-table/use-local-param";
 import type { Page, SyncRun } from "@/lib/types";
@@ -117,7 +118,8 @@ export function SyncRunsTable({ page, linked }: SyncRunsTableProps) {
             <FacetFilter param="status" label="Status" options={STATUS_OPTIONS} />
             <FacetFilter param="trigger" label="Started by" options={TRIGGER_OPTIONS} />
             <FacetFilter param="mode" label="Type" options={MODE_OPTIONS} />
-            <ResetFilters params={["status", "trigger", "mode"]} />
+            <DateFilter />
+            <ResetFilters params={["status", "trigger", "mode", ...DATE_FILTER_PARAMS]} />
           </>
         }
       />

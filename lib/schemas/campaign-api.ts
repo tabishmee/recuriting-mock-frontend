@@ -89,7 +89,12 @@ export const campaignRunSchema = z.object({
   processed: z.number(),
   strong: z.number(),
   possible: z.number(),
+  ncq: z.number().default(0),
   review: z.number(),
+  /** Left out because another active campaign is already recruiting them. */
+  excluded: z.number().default(0),
+  /** Profiles that meet every Required criterion, with or without a usable email. */
+  requiredPass: z.number().default(0),
   error: z.string().nullable(),
 });
 

@@ -4,6 +4,8 @@ import { ApiError } from "@/lib/api/client";
 import { isApiHealthy } from "@/lib/api/server";
 import { syncApi, type SyncRunsParams } from "@/lib/api/sync";
 import type { Page, SyncRun, SyncStatus } from "@/lib/types";
+import { realNow } from "@/lib/utils/clock";
+import { resolveDateRange, type DateFilter } from "@/lib/utils/date-range";
 
 /** Always fresh: the page polls this while a sync runs. */
 export async function getSyncStatus(): Promise<SyncStatus> {
@@ -11,9 +13,11 @@ export async function getSyncStatus(): Promise<SyncStatus> {
   return syncApi.status();
 }
 
-export async function getSyncRuns(params: SyncRunsParams): Promise<Page<SyncRun>> {
+export async function getSyncRuns({ dates, ...params }: SyncRunsParams & { dates?: DateFilter }): Promise<Page<SyncRun>> {
   await connection();
-  const { data, meta } = await syncApi.runs(params);
+  // "Today" depends on the clock, so it is worked out per request.
+  const filters = dates ? { ...params.filters, ...resolveDateRange(dates, realNow()) } : params.filters;
+  const { data, meta } = await syncApi.runs({ ...params, filters });
   return { rows: data, total: meta.total, page: meta.page, pageSize: meta.pageSize };
 }
 

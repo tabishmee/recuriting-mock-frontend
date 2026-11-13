@@ -3,6 +3,7 @@ import type { CampaignFilters, ProfileFilters, RunFilters } from "@/lib/types";
 import { campaignStatusSchema, campaignTypeSchema, matchStatusSchema } from "./campaign";
 import { advancedFilterSchema } from "./profile-api";
 import { dataIssueFilterSchema, profileServiceSchema } from "./profile";
+import { DATE_PRESETS, parseDay, type DateFilter, type DatePreset } from "@/lib/utils/date-range";
 import { runStatusSchema, runTypeSchema } from "./run";
 
 /**
@@ -107,8 +108,16 @@ const syncRunFilterQuery = z.object({
   mode: csv(z.enum(["sync", "dry_run"])),
 });
 
+/** `?date=today` or `?from=2026-11-01&to=2026-11-13`; a quick range wins over custom days. */
+function parseDateFilter(params: RawParams): DateFilter {
+  const preset = first(params.date);
+  if (preset && preset in DATE_PRESETS) return { preset: preset as DatePreset };
+  const day = (value: string | undefined) => (parseDay(value) === null ? undefined : value);
+  return { from: day(first(params.from)), to: day(first(params.to)) };
+}
+
 export function parseSyncRunQuery(params: RawParams) {
-  return { page: pageSchema.parse(first(params.page)), filters: syncRunFilterQuery.parse(flatten(params)) };
+  return { page: pageSchema.parse(first(params.page)), filters: syncRunFilterQuery.parse(flatten(params)), dates: parseDateFilter(params) };
 }
 
 export function parseCampaignQuery(params: RawParams) {

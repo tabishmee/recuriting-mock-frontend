@@ -7,27 +7,28 @@ import { SearchBoxEditor } from "@/components/search-boxes/search-box-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getSearchBoxUsage, listSearchBoxes, testSearchBox } from "@/lib/data/search-boxes";
+import { getFieldLibrary } from "@/lib/data/settings";
 import { parseSelectedId } from "@/lib/schemas/queries";
+import { SEARCHABLE_FIELD_TYPES } from "@/lib/schemas/search-box";
 import type { SearchBoxFormValues } from "@/lib/types";
 import { FreshOnReturn } from "@/components/forms/fresh-on-return";
 
 export const metadata: Metadata = { title: "Search Boxes" };
 
-const EMPTY_BOX: SearchBoxFormValues = {
-  name: "",
-  description: "",
-  terms: [],
-  fields: ["servicesPerformedServicesPerformed", "legalCompanyNameCompanyInformation"],
-};
+/** Ticked in a new box when the report has them. */
+const DEFAULT_FIELDS = ["servicesPerformedServicesPerformed", "legalCompanyNameCompanyInformation"];
 
 export default async function SearchBoxesPage({ searchParams }: PageProps<"/search-boxes">) {
   const requested = parseSelectedId(await searchParams);
-  const [boxes, usage] = await Promise.all([listSearchBoxes(), getSearchBoxUsage()]);
+  const [boxes, usage, library] = await Promise.all([listSearchBoxes(), getSearchBoxUsage(), getFieldLibrary()]);
+  const fieldOptions = library
+    .filter((field) => SEARCHABLE_FIELD_TYPES.includes(field.type))
+    .map(({ key, label, section }) => ({ key, label, section }));
   const selected = requested === "new" ? null : (boxes.find((box) => box.id === requested) ?? boxes[0] ?? null);
   const initialTest = selected ? await testSearchBox(selected) : null;
   const values: SearchBoxFormValues = selected
     ? { name: selected.name, description: selected.description, terms: selected.terms, fields: selected.fields }
-    : EMPTY_BOX;
+    : { name: "", description: "", terms: [], fields: DEFAULT_FIELDS.filter((key) => fieldOptions.some((field) => field.key === key)) };
 
   return (
     <>
@@ -59,6 +60,7 @@ export default async function SearchBoxesPage({ searchParams }: PageProps<"/sear
             key={selected?.id ?? "new"}
             boxId={selected?.id ?? null}
             defaultValues={values}
+            fieldOptions={fieldOptions}
             usedBy={(selected && usage[selected.id]?.map((campaign) => campaign.name)) || []}
             initialTest={initialTest}
           />

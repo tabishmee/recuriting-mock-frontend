@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { TagInput } from "@/components/forms/tag-input";
@@ -15,18 +15,21 @@ import { Input } from "@/components/ui/input";
 import { deleteSearchBoxAction, saveSearchBoxAction } from "@/lib/actions/search-boxes";
 import { searchBoxFormSchema } from "@/lib/schemas/search-box";
 import type { SearchBoxFormValues } from "@/lib/types";
-import { FieldChecklist } from "./field-checklist";
+import { FieldChecklist, type SearchableFieldOption } from "./field-checklist";
 import { SearchBoxTestPanel, type TestResult } from "./search-box-test-panel";
 
 type SearchBoxEditorProps = {
   boxId: string | null;
   defaultValues: SearchBoxFormValues;
+  /** Every text field a box can search. */
+  fieldOptions: SearchableFieldOption[];
   usedBy: string[];
   initialTest: TestResult | null;
 };
 
-export function SearchBoxEditor({ boxId, defaultValues, usedBy, initialTest }: SearchBoxEditorProps) {
+export function SearchBoxEditor({ boxId, defaultValues, fieldOptions, usedBy, initialTest }: SearchBoxEditorProps) {
   const router = useRouter();
+  const fieldLabels = useMemo(() => Object.fromEntries(fieldOptions.map((field) => [field.key, field.label])), [fieldOptions]);
   const form = useForm<SearchBoxFormValues>({ resolver: zodResolver(searchBoxFormSchema), defaultValues });
   const { errors, isSubmitting, isDirty } = form.formState;
   const [terms, fields] = useWatch({ control: form.control, name: ["terms", "fields"] });
@@ -96,6 +99,7 @@ export function SearchBoxEditor({ boxId, defaultValues, usedBy, initialTest }: S
                   name="fields"
                   render={({ field }) => (
                     <FieldChecklist
+                      options={fieldOptions}
                       value={field.value}
                       onChange={field.onChange}
                       invalid={Boolean(aria["aria-invalid"])}
@@ -123,7 +127,7 @@ export function SearchBoxEditor({ boxId, defaultValues, usedBy, initialTest }: S
           </CardFooter>
         </form>
       </Card>
-      <SearchBoxTestPanel terms={terms} fields={fields} initialResult={initialTest} />
+      <SearchBoxTestPanel terms={terms} fields={fields} fieldLabels={fieldLabels} initialResult={initialTest} />
       <ConfirmDeleteDialog
         item={confirming ? defaultValues.name : null}
         title={(name) => (usedBy.length ? `“${name}” can't be deleted yet` : `Delete “${name}”?`)}

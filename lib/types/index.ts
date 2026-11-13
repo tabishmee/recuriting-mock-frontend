@@ -45,7 +45,6 @@ import type { syncRunSchema, syncScheduleFormSchema, syncScheduleSchema, syncSta
 import type { generalSettingsSchema, inviteUserSchema, roleSchema, userSchema } from "@/lib/schemas/settings";
 
 export type { CriteriaGroup, CriteriaNode, CriteriaRule } from "@/lib/schemas/criteria";
-export type { SearchableField } from "@/lib/schemas/search-box";
 export type { SortParam } from "@/lib/schemas/queries";
 
 // Profiles & fields
@@ -58,7 +57,14 @@ export type SyncRun = z.infer<typeof syncRunSchema>;
 export type SyncSchedule = z.infer<typeof syncScheduleSchema>;
 export type SyncScheduleForm = z.infer<typeof syncScheduleFormSchema>;
 export type SyncStatus = z.infer<typeof syncStatusSchema>;
-export type SyncRunFilters = { status: SyncRun["status"][]; trigger: SyncRun["trigger"][]; mode: SyncRun["mode"][] };
+export type SyncRunFilters = {
+  status: SyncRun["status"][];
+  trigger: SyncRun["trigger"][];
+  mode: SyncRun["mode"][];
+  /** ISO times: started at or after `from` and before `to`. */
+  from?: string;
+  to?: string;
+};
 export type ProfileDetail = z.infer<typeof profileDetailSchema>;
 export type ProfileFilterOptions = z.infer<typeof profileFilterOptionsSchema>;
 export type ProfileColumn = z.infer<typeof profileColumnSchema>;

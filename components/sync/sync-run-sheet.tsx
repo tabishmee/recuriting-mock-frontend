@@ -1,74 +1,19 @@
 "use client";
 
-import { CircleAlert, Eye, Info, RefreshCw, ShieldCheck, Trash2, TriangleAlert, type LucideIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { CircleAlert, Eye, Info, RefreshCw, ShieldCheck, Trash2, TriangleAlert } from "lucide-react";
+import { useState } from "react";
 import { CHART_COLORS } from "@/config/chart-colors";
-import { SegmentedBar } from "@/components/campaigns/insights/segmented-bar";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import type { SyncRun } from "@/lib/types";
-import { cn } from "@/lib/utils/cn";
-import { formatDateTime, formatDuration, formatNumber } from "@/lib/utils/format";
-import { CopyButton } from "./copy-button";
+import { formatDateTime } from "@/lib/utils/format";
+import { DetailList, DetailRow, QUIET_FILL, RunBreakdown, RunIdRow, RunTimeline, SectionTitle, StatTile } from "./run-sheet-parts";
 import { SyncStatusBadge, triggerLabel } from "./sync-badges";
 
-const UNCHANGED = "var(--border-strong)";
-
-/** A share that never rounds a real amount down to nothing. */
-function share(value: number, total: number) {
-  if (!value || !total) return "0%";
-  const percent = (value / total) * 100;
-  return percent < 1 ? "<1%" : `${Math.round(percent)}%`;
-}
-
-function SectionTitle({ children }: { children: ReactNode }) {
-  return <h3 className="mb-2.5 text-[11px] font-semibold tracking-wider text-ink-subtle uppercase">{children}</h3>;
-}
-
-type StatTileProps = { icon: LucideIcon; tone: "neutral" | "good" | "warning"; label: string; value: number; hint: string };
-
-const TILE_TONE = { neutral: "bg-surface-sunken text-ink-muted", good: "bg-strong-soft text-strong", warning: "bg-possible-soft text-possible" };
-
-function StatTile({ icon: Icon, tone, label, value, hint }: StatTileProps) {
-  return (
-    <div className="flex items-start gap-3 rounded-xl border border-border bg-surface p-4">
-      <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-lg", TILE_TONE[tone])}>
-        <Icon className="size-4" />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-xs text-ink-muted">{label}</dt>
-        <dd className="text-xl leading-7 font-semibold text-ink tabular-nums">{formatNumber(value)}</dd>
-        <p className="mt-0.5 text-xs leading-4 text-ink-subtle">{hint}</p>
-      </div>
-    </div>
-  );
-}
-
-/** Start and finish joined by a line, with the time taken between them. */
-function Timeline({ run }: { run: SyncRun }) {
-  const end =
-    run.status === "running"
-      ? { dot: "bg-accent animate-pulse", label: "In progress", value: `${run.phase ?? "Starting"}…` }
-      : { dot: run.status === "failed" ? "bg-danger" : "bg-strong", label: run.status === "failed" ? "Failed" : "Finished", value: run.finishedAt ? formatDateTime(run.finishedAt) : "—" };
-  return (
-    <ol className="rounded-xl border border-border bg-surface px-4 py-3.5">
-      <li className="flex items-center gap-3">
-        <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-border-strong" />
-        <span className="w-20 shrink-0 text-xs text-ink-muted">Started</span>
-        <span className="text-sm text-ink">{formatDateTime(run.startedAt)}</span>
-      </li>
-      <li aria-hidden={run.durationMs === null} className="flex items-center gap-3">
-        <span className="flex w-2.5 shrink-0 justify-center">
-          <span className="h-7 w-px bg-border-strong" />
-        </span>
-        {run.durationMs !== null ? <span className="text-xs text-ink-muted">took {formatDuration(run.durationMs)}</span> : null}
-      </li>
-      <li className="flex items-center gap-3">
-        <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", end.dot)} />
-        <span className="w-20 shrink-0 text-xs text-ink-muted">{end.label}</span>
-        <span className="text-sm text-ink">{end.value}</span>
-      </li>
-    </ol>
-  );
+/** How the run ended, for the foot of the timeline. */
+function timelineEnd(run: SyncRun) {
+  if (run.status === "running") return { dot: "bg-accent animate-pulse", label: "In progress", value: `${run.phase ?? "Starting"}…` };
+  const failed = run.status === "failed";
+  return { dot: failed ? "bg-danger" : "bg-strong", label: failed ? "Failed" : "Finished", value: run.finishedAt ? formatDateTime(run.finishedAt) : "—" };
 }
 
 /** Details of one run, opened from the runs table. */
@@ -90,10 +35,9 @@ export function SyncRunSheet({ run, onClose }: { run: SyncRun | null; onClose: (
   const breakdown = [
     { label: would("New"), hint: "Added to the database", value: current.created, color: CHART_COLORS.strong },
     { label: would("Updated"), hint: "Values changed since the last sync", value: current.updated, color: CHART_COLORS.info },
-    { label: "Unchanged", hint: "Same as before, nothing to write", value: current.unchanged, color: UNCHANGED },
+    { label: "Unchanged", hint: "Same as before, nothing to write", value: current.unchanged, color: QUIET_FILL },
     { label: "Duplicates", hint: "Repeated rows in the report, counted once", value: current.duplicates, color: CHART_COLORS.possible },
   ];
-  const sorted = breakdown.reduce((sum, part) => sum + part.value, 0);
 
   return (
     <Sheet open={run !== null} onOpenChange={(open) => (open ? null : onClose())}>
@@ -121,46 +65,26 @@ export function SyncRunSheet({ run, onClose }: { run: SyncRun | null; onClose: (
             </p>
           ) : null}
 
-          <section className="rounded-xl border border-border bg-surface-muted p-5">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-medium text-ink-muted">Rows read from Zoho</p>
-                <p className="mt-1 text-4xl leading-none font-semibold tracking-tight text-ink tabular-nums">{formatNumber(current.fetched)}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-ink-muted">{preview ? "Changes it would make" : "Changes written"}</p>
-                <p className="mt-1 text-lg leading-none font-semibold text-ink tabular-nums">{formatNumber(changes)}</p>
-              </div>
-            </div>
-            <div className="mt-5">
-              <SegmentedBar label="What happened to the rows from Zoho" segments={breakdown} />
-            </div>
-            <dl className="mt-3 divide-y divide-border">
-              {breakdown.map((part) => (
-                <div key={part.label} className="flex items-center gap-3 py-2.5 last:pb-0">
-                  <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: part.color }} />
-                  <dt className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-ink">{part.label}</span>
-                    <span className="block truncate text-xs text-ink-muted">{part.hint}</span>
-                  </dt>
-                  <dd className="flex items-baseline gap-2 tabular-nums">
-                    <span className="text-sm font-semibold text-ink">{formatNumber(part.value)}</span>
-                    <span className="w-9 text-right text-xs text-ink-muted">{share(part.value, sorted)}</span>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <RunBreakdown
+            total={{ label: "Rows read from Zoho", value: current.fetched }}
+            aside={{ label: preview ? "Changes it would make" : "Changes written", value: changes }}
+            barLabel="What happened to the rows from Zoho"
+            parts={breakdown}
+          />
 
           <section>
             <SectionTitle>Clean-up and data quality</SectionTitle>
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <StatTile
                 icon={Trash2}
-                tone="neutral"
+                tone="danger"
                 label={preview ? "Would be removed" : "Removed"}
                 value={removed}
-                hint="In the database but no longer in the Zoho report"
+                hint={
+                  preview
+                    ? "No longer in the Zoho report; a sync would delete them from the database"
+                    : "No longer in the Zoho report, so deleted from the database"
+                }
               />
               <StatTile
                 icon={current.invalidValues ? TriangleAlert : ShieldCheck}
@@ -174,28 +98,16 @@ export function SyncRunSheet({ run, onClose }: { run: SyncRun | null; onClose: (
 
           <section>
             <SectionTitle>Timeline</SectionTitle>
-            <Timeline run={current} />
+            <RunTimeline startedAt={current.startedAt} durationMs={current.durationMs} end={timelineEnd(current)} />
           </section>
 
           <section>
             <SectionTitle>Details</SectionTitle>
-            <dl className="divide-y divide-border rounded-xl border border-border bg-surface px-4 text-sm">
-              <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-ink-muted">Started by</dt>
-                <dd className="text-ink">{triggerLabel(current)}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-ink-muted">Type</dt>
-                <dd className="text-ink">{preview ? "Preview (nothing written)" : "Full sync"}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-1.5">
-                <dt className="shrink-0 text-ink-muted">Run ID</dt>
-                <dd className="flex min-w-0 items-center gap-1">
-                  <span className="truncate font-mono text-xs text-ink">{current.id}</span>
-                  <CopyButton value={current.id} label="Copy run ID" />
-                </dd>
-              </div>
-            </dl>
+            <DetailList>
+              <DetailRow label="Started by">{triggerLabel(current)}</DetailRow>
+              <DetailRow label="Type">{preview ? "Preview (nothing written)" : "Full sync"}</DetailRow>
+              <RunIdRow id={current.id} />
+            </DetailList>
           </section>
         </div>
       </SheetContent>

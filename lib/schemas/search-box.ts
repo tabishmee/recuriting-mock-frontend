@@ -1,24 +1,9 @@
 import { z } from "zod";
 
-/** Text fields a search box can cover, keyed like the API's field library. */
-export const SEARCHABLE_FIELDS = {
-  servicesPerformedServicesPerformed: "Services Performed",
-  profileName: "Profile Name",
-  legalCompanyNameCompanyInformation: "Legal Company Name",
-  dBACompanyInformation: "DBA",
-  profileGroup: "Profile Group",
-  activeClientsOnBoardingInformation: "Active Clients",
-  initialClientOnBoardingInformation: "Initial Client",
-  additionalProgramsSelected: "Additional Programs",
-  certificationTypesSubmitted: "Certifications",
-  licenseTypesSubmitted: "Licenses",
-  softwarePlatformsUsed: "Software Platforms",
-} as const;
+/** Field types a search box can cover: every text-like profile field. The API enforces the same list. */
+export const SEARCHABLE_FIELD_TYPES: readonly string[] = ["text", "enum", "multi"];
 
-export type SearchableField = keyof typeof SEARCHABLE_FIELDS;
-const searchableFieldKeys = Object.keys(SEARCHABLE_FIELDS) as [SearchableField, ...SearchableField[]];
-
-export const searchableFieldSchema = z.enum(searchableFieldKeys);
+const MAX_FIELDS = 100;
 
 export const searchBoxFormSchema = z.object({
   name: z.string().trim().min(2, "Use at least 2 characters.").max(60),
@@ -27,7 +12,10 @@ export const searchBoxFormSchema = z.object({
     .array(z.string().trim().min(1))
     .min(1, "Add at least one search term.")
     .max(20, "Use 20 terms or fewer."),
-  fields: z.array(searchableFieldSchema).min(1, "Pick at least one field to search."),
+  fields: z
+    .array(z.string().min(1))
+    .min(1, "Pick at least one field to search.")
+    .max(MAX_FIELDS, `Use ${MAX_FIELDS} fields or fewer.`),
 });
 
 /**

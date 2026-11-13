@@ -5,8 +5,8 @@ import { RUN_STATUSES, RUN_TYPES } from "@/config/constants";
 import { DataTable } from "@/components/data-table/data-table";
 import { FacetFilter, ResetFilters } from "@/components/data-table/facet-filter";
 import { useUrlState } from "@/components/data-table/use-url-state";
-import type { RunListItem } from "@/lib/data/runs";
-import type { Page, Run, SortParam } from "@/lib/types";
+import type { RunDetail, RunListItem } from "@/lib/data/runs";
+import type { Page, SortParam } from "@/lib/types";
 import { toOptions } from "@/lib/utils/enum";
 import { RUN_COLUMNS } from "./run-columns";
 import { RunDrawer } from "./run-drawer";
@@ -15,7 +15,7 @@ type RunsTableProps = {
   page: Page<RunListItem>;
   sort: SortParam;
   /** The run named by `?run=` in the URL, opened in the drawer. */
-  selectedRun: Run | null;
+  selectedRun: RunDetail | null;
   showFilters?: boolean;
 };
 

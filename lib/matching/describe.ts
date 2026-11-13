@@ -1,5 +1,4 @@
 import { OPERATORS } from "@/config/operators";
-import { SEARCHABLE_FIELDS } from "@/lib/schemas/search-box";
 import type { CriteriaNode, CriteriaRule, FieldDefinition, SearchBox } from "@/lib/types";
 
 export type SentenceSegment = {
@@ -51,7 +50,7 @@ function describeRule(rule: CriteriaRule, context: DescribeContext): SentenceSeg
   const segments: SentenceSegment[] = [];
   if (rule.source.type === "search_box") {
     const box = context.searchBoxes[rule.source.searchBoxId];
-    const fields = box ? box.fields.map((field) => SEARCHABLE_FIELDS[field]) : [];
+    const fields = box ? box.fields.map(context.fieldLabel) : [];
     segments.push(
       { text: ruleSubject(rule, context), kind: "subject" },
       { text: rule.operator === "not_matches" ? "not in" : "in", kind: "operator" },

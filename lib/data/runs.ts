@@ -4,10 +4,17 @@ import type { CampaignRun } from "@/lib/schemas/campaign-api";
 import type { Run, SyncRun } from "@/lib/types";
 import { live } from "./live";
 
+/** What a matching run counted, beyond the shared run columns. */
+export type MatchingRunStats = Pick<CampaignRun, "strong" | "possible" | "ncq" | "review" | "excluded" | "requiredPass" | "error">;
+
 export type RunListItem = Omit<Run, "recordErrors"> & {
   campaignName: string | null;
   recordErrorCount: number;
+  matching?: MatchingRunStats;
 };
+
+/** A run as the drawer shows it. */
+export type RunDetail = Run & Partial<Pick<RunListItem, "campaignName" | "matching">>;
 
 /** A matching run in the shared run shape: "updated" is the pool (Strong + Possible), "flagged" needs review. */
 function fromMatching(run: CampaignRun): RunListItem {
@@ -26,6 +33,15 @@ function fromMatching(run: CampaignRun): RunListItem {
     status: run.status,
     triggeredBy: run.triggeredBy,
     recordErrorCount: 0,
+    matching: {
+      strong: run.strong,
+      possible: run.possible,
+      ncq: run.ncq,
+      review: run.review,
+      excluded: run.excluded,
+      requiredPass: run.requiredPass,
+      error: run.error,
+    },
   };
 }
 
