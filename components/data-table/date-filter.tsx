@@ -3,11 +3,11 @@
 import { CalendarDays, Check } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils/cn";
 import { DATE_PRESETS, parseDay, type DatePreset } from "@/lib/utils/date-range";
 import { useSharedUrlState } from "./url-state-context";
+import { DatePicker } from "@/components/ui/date-picker";
 
 /** URL params a date filter writes; pass them to `ResetFilters` too. */
 export const DATE_FILTER_PARAMS = ["date", "from", "to"];
@@ -86,14 +86,14 @@ export function DateFilter({ label = "Date" }: { label?: string }) {
         </div>
         <div className="grid grid-cols-2 gap-2 border-t border-border p-3">
           <p className="col-span-2 text-xs font-medium text-ink-muted">Custom range</p>
-          <label className="flex flex-col gap-1 text-xs text-ink-muted">
+          <div className="flex flex-col gap-1 text-xs text-ink-muted">
             From
-            <Input type="date" value={from} max={to || undefined} onChange={(event) => pickDay("from", event.target.value)} className="h-8 px-2 text-xs" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-ink-muted">
+            <DatePicker aria-label="From" size="sm" placeholder="Any" value={from} max={to || undefined} onChange={(next) => pickDay("from", next)} />
+          </div>
+          <div className="flex flex-col gap-1 text-xs text-ink-muted">
             To
-            <Input type="date" value={to} min={from || undefined} onChange={(event) => pickDay("to", event.target.value)} className="h-8 px-2 text-xs" />
-          </label>
+            <DatePicker aria-label="To" size="sm" placeholder="Any" value={to} min={from || undefined} onChange={(next) => pickDay("to", next)} />
+          </div>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2 text-xs">
           <span className="text-ink-muted">Days are in UTC, like the table.</span>

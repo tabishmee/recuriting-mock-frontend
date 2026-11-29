@@ -8,7 +8,7 @@ export default function ContentLayout({ children }: { children: ReactNode }) {
     <>
       <PageHeader
         title="Content"
-        description="Email templates, question sets and drip timing used by campaigns. Sending arrives in a later phase."
+        description="Email templates, question sets and drip timing used by campaigns. Emails are sent from a campaign's Profiles tab."
       />
       <SuspenseRouteTabs label="Content sections" tabs={CONTENT_TABS} />
       {children}

@@ -52,5 +52,8 @@ export function useUrlState() {
     [pathname, query, router, setQuery],
   );
 
-  return { searchParams, getList, setParams, isPending };
+  /** Re-renders the page on the server with the same URL (e.g. after a cookie changed). */
+  const refresh = useCallback(() => startTransition(() => router.refresh()), [router]);
+
+  return { searchParams, getList, setParams, refresh, isPending };
 }

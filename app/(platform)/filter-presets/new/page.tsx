@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { PresetEditor } from "@/components/filter-presets/preset-editor";
+import { NoAccess } from "@/components/feedback/no-access";
 import { PageHeader } from "@/components/layout/page-header";
+import { getCurrentUser } from "@/lib/auth/current-user";
+import { can } from "@/lib/auth/permissions";
 import { listFilterPresets } from "@/lib/data/filter-presets";
 import { listSearchBoxes } from "@/lib/data/search-boxes";
 import { getFilterableFields, getGeneralSettings } from "@/lib/data/settings";
@@ -30,6 +33,9 @@ const EMPTY_PRESET: FilterPresetFormValues = {
 };
 
 export default async function NewFilterPresetPage() {
+  if (!can((await getCurrentUser()).role, "presets.manage")) {
+    return <NoAccess message="Only admins and recruiters can create filter presets." back={{ href: "/filter-presets", label: "Back to presets" }} />;
+  }
   const [fields, searchBoxes, presets, settings] = await Promise.all([
     getFilterableFields(),
     listSearchBoxes(),

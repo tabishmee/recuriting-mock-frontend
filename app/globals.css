@@ -36,6 +36,8 @@
   --ncq-soft: #eceef1;
   --danger: #a8432a;
   --danger-soft: #f6e9e4;
+  --info: #2f6fb5;
+  --info-soft: #e5eef8;
 
   --overlay: rgb(28 36 48 / 0.36);
   --shadow-color: rgb(28 36 48 / 0.08);
@@ -71,6 +73,8 @@
   --color-ncq-soft: var(--ncq-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
 
   --color-overlay: var(--overlay);
 
@@ -285,5 +289,46 @@
   *::after {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
+  }
+}
+
+/*
+ * The app's loader (components/ui/spinner.tsx): a faint ring with an arc that rotates while
+ * growing and shrinking. With reduced motion it only turns, slowly.
+ */
+.spinner {
+  animation: spinner-rotate 1.4s linear infinite;
+}
+.spinner-arc {
+  stroke-dasharray: 1 150;
+  stroke-dashoffset: 0;
+  animation: spinner-dash 1.4s ease-in-out infinite;
+}
+@keyframes spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes spinner-dash {
+  0% {
+    stroke-dasharray: 1 150;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 90 150;
+    stroke-dashoffset: -35;
+  }
+  100% {
+    stroke-dasharray: 90 150;
+    stroke-dashoffset: -124;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.8s;
+  }
+  .spinner-arc {
+    animation: none;
+    stroke-dasharray: 60 150;
   }
 }

@@ -22,8 +22,8 @@ export function ServiceUnavailable({ what }: { what: string }) {
           Running locally? Start the API: <code className="font-mono text-ink">cd recruiting-backend &amp;&amp; npm run dev</code>
         </p>
       ) : null}
-      <Button variant="primary" className="mt-5" disabled={pending} onClick={() => startTransition(() => router.refresh())}>
-        <RotateCcw className={pending ? "animate-spin" : undefined} /> Try again
+      <Button variant="primary" className="mt-5" loading={pending} onClick={() => startTransition(() => router.refresh())}>
+        <RotateCcw /> Try again
       </Button>
     </Card>
   );

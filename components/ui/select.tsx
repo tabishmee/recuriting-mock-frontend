@@ -87,6 +87,7 @@ function SelectItem({ option }: { option: SelectOption }) {
           <p className="text-xs text-ink-muted">{option.description}</p>
         ) : null}
       </div>
+      {option.count !== undefined ? <span className="ml-auto pl-2 text-xs text-ink-muted tabular-nums">{option.count.toLocaleString("en-US")}</span> : null}
       <SelectPrimitive.ItemIndicator className="absolute top-2 right-2 text-accent">
         <Check className="size-4" />
       </SelectPrimitive.ItemIndicator>

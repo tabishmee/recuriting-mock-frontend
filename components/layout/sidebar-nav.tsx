@@ -5,7 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId } from "react";
 import { NAV_GROUPS, type NavItem } from "@/config/navigation";
+import { useViewer } from "@/components/auth/permissions-provider";
 import { Tooltip } from "@/components/ui/tooltip";
+import { can } from "@/lib/auth/permissions";
+import type { Role } from "@/lib/types";
 import { cn } from "@/lib/utils/cn";
 
 function isActive(item: NavItem, pathname: string | null): boolean {
@@ -27,6 +30,8 @@ export const sidebarLabelClass = (collapsed: boolean) =>
 type SidebarNavProps = {
   /** Null while the route is still resolving. */
   pathname: string | null;
+  /** Null while the session is still resolving: items that need a permission stay hidden until then. */
+  role?: Role | null;
   collapsed: boolean;
   /** Called after a link is chosen, e.g. to close the mobile drawer. */
   onNavigate?: () => void;
@@ -37,12 +42,13 @@ type SidebarNavProps = {
  * Geometry is identical in both states: 12px list padding + 12px link padding
  * puts every icon 24px from the edge, exactly centered in the 64px rail.
  */
-export function SidebarNav({ pathname, collapsed, onNavigate }: SidebarNavProps) {
+export function SidebarNav({ pathname, role = null, collapsed, onNavigate }: SidebarNavProps) {
   // Desktop sidebar and mobile drawer can both be mounted; keep their indicators apart.
   const indicatorId = useId();
+  const groups = NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || can(role, item.permission)) }));
   return (
     <nav aria-label="Main" className="flex flex-col gap-3 px-3">
-      {NAV_GROUPS.map((group, index) => (
+      {groups.map((group, index) => (
         <div key={group.label} className="flex flex-col gap-0.5">
           {/* Fixed height in both states, so items below never jump. */}
           <div className="relative h-7">
@@ -102,7 +108,7 @@ export function SidebarNav({ pathname, collapsed, onNavigate }: SidebarNavProps)
   );
 }
 
-/** Reads the current route; rendered inside Suspense by the sidebar. */
-export function ActiveSidebarNav(props: Omit<SidebarNavProps, "pathname">) {
-  return <SidebarNav pathname={usePathname()} {...props} />;
+/** Reads the current route and the viewer's role; rendered inside Suspense by the sidebar. */
+export function ActiveSidebarNav(props: Omit<SidebarNavProps, "pathname" | "role">) {
+  return <SidebarNav pathname={usePathname()} role={useViewer()?.role ?? null} {...props} />;
 }

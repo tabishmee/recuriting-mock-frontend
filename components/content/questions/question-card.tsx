@@ -38,66 +38,34 @@ export function QuestionCard({ index, count, question, earlier, onMove, onRemove
       value={question.id}
       dragListener={false}
       dragControls={controls}
-      className="list-none rounded-lg border border-border bg-surface p-4 shadow-card"
+      className="list-none rounded-lg border border-border bg-surface p-3 shadow-card sm:p-4"
       whileDrag={{ scale: 1.01, boxShadow: "var(--shadow-pop)" }}
     >
-      <div className="flex items-start gap-3">
-        <button
-          type="button"
-          aria-label={`Drag to reorder question ${index + 1}`}
-          onPointerDown={(event) => controls.start(event)}
-          className="mt-2 cursor-grab touch-none rounded text-ink-subtle hover:text-ink active:cursor-grabbing"
-        >
-          <GripVertical aria-hidden className="size-4" />
-        </button>
-        <span className="mt-2 text-xs font-semibold text-ink-muted tabular-nums">Q{index + 1}</span>
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_12rem]">
-            <div>
-              <Input aria-label={`Question ${index + 1}`} aria-invalid={errors?.prompt ? true : undefined} placeholder="Write the question" {...register(`${name}.prompt`)} />
-              {errors?.prompt ? <p role="alert" className="mt-1 text-xs font-medium text-danger">{errors.prompt.message}</p> : null}
-            </div>
-            <Controller
-              control={control}
-              name={`${name}.answerType`}
-              render={({ field }) => (
-                <Select aria-label="Answer type" value={field.value} onValueChange={field.onChange} options={ANSWER_TYPE_OPTIONS} />
-              )}
-            />
-          </div>
-          {hasOptions ? (
-            <div>
-              <Controller
-                control={control}
-                name={`${name}.options`}
-                render={({ field }) => (
-                  <TagInput aria-label="Answer options" aria-invalid={errors?.options ? true : undefined} placeholder="Add an option, press Enter" value={field.value} onChange={field.onChange} />
-                )}
-              />
-              {errors?.options ? <p role="alert" className="mt-1 text-xs font-medium text-danger">{errors.options.message}</p> : null}
-            </div>
-          ) : null}
-          <Controller
-            control={control}
-            name={`${name}.condition`}
-            render={({ field }) => (
-              <QuestionCondition condition={field.value} earlier={earlier} onChange={field.onChange} error={errors?.condition?.message} />
-            )}
-          />
+      {/* Top row: handle, number and the controls; the question itself gets the full width below (works on phones). */}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label={`Drag to reorder question ${index + 1}`}
+            onPointerDown={(event) => controls.start(event)}
+            className="grid size-7 cursor-grab touch-none place-items-center rounded text-ink-subtle hover:bg-surface-sunken hover:text-ink active:cursor-grabbing"
+          >
+            <GripVertical aria-hidden className="size-4" />
+          </button>
+          <span className="text-xs font-semibold text-ink-muted tabular-nums">Q{index + 1}</span>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex items-center gap-1 sm:gap-3">
           <div className="flex items-center gap-2">
             <Controller
               control={control}
               name={`${name}.required`}
-              render={({ field }) => (
-                <Switch id={`${question.id}-required`} checked={field.value} onCheckedChange={field.onChange} />
-              )}
+              render={({ field }) => <Switch id={`${question.id}-required`} checked={field.value} onCheckedChange={field.onChange} />}
             />
             <Label htmlFor={`${question.id}-required`} className="text-xs font-normal text-ink-muted">
               Required
             </Label>
           </div>
+          <span aria-hidden className="mx-1 h-5 w-px bg-border" />
           <div className="flex">
             <Button variant="ghost" size="icon-sm" aria-label="Move up" disabled={index === 0} onClick={() => onMove(index - 1)}>
               <ArrowUp />
@@ -110,6 +78,36 @@ export function QuestionCard({ index, count, question, earlier, onMove, onRemove
             </Button>
           </div>
         </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_12rem]">
+          <div className="min-w-0">
+            <Input aria-label={`Question ${index + 1}`} aria-invalid={errors?.prompt ? true : undefined} placeholder="Write the question" {...register(`${name}.prompt`)} />
+            {errors?.prompt ? <p role="alert" className="mt-1 text-xs font-medium text-danger">{errors.prompt.message}</p> : null}
+          </div>
+          <Controller
+            control={control}
+            name={`${name}.answerType`}
+            render={({ field }) => <Select aria-label="Answer type" value={field.value} onValueChange={field.onChange} options={ANSWER_TYPE_OPTIONS} />}
+          />
+        </div>
+        {hasOptions ? (
+          <div>
+            <Controller
+              control={control}
+              name={`${name}.options`}
+              render={({ field }) => (
+                <TagInput aria-label="Answer options" aria-invalid={errors?.options ? true : undefined} placeholder="Add an option, press Enter" value={field.value} onChange={field.onChange} />
+              )}
+            />
+            {errors?.options ? <p role="alert" className="mt-1 text-xs font-medium text-danger">{errors.options.message}</p> : null}
+          </div>
+        ) : null}
+        <Controller
+          control={control}
+          name={`${name}.condition`}
+          render={({ field }) => <QuestionCondition condition={field.value} earlier={earlier} onChange={field.onChange} error={errors?.condition?.message} />}
+        />
       </div>
     </Reorder.Item>
   );

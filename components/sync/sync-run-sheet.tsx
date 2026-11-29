@@ -8,6 +8,7 @@ import type { SyncRun } from "@/lib/types";
 import { formatDateTime } from "@/lib/utils/format";
 import { DetailList, DetailRow, QUIET_FILL, RunBreakdown, RunIdRow, RunTimeline, SectionTitle, StatTile } from "./run-sheet-parts";
 import { SyncStatusBadge, triggerLabel } from "./sync-badges";
+import { SyncTableBreakdown } from "./sync-table-breakdown";
 
 /** How the run ended, for the foot of the timeline. */
 function timelineEnd(run: SyncRun) {
@@ -36,7 +37,7 @@ export function SyncRunSheet({ run, onClose }: { run: SyncRun | null; onClose: (
     { label: would("New"), hint: "Added to the database", value: current.created, color: CHART_COLORS.strong },
     { label: would("Updated"), hint: "Values changed since the last sync", value: current.updated, color: CHART_COLORS.info },
     { label: "Unchanged", hint: "Same as before, nothing to write", value: current.unchanged, color: QUIET_FILL },
-    { label: "Duplicates", hint: "Repeated rows in the report, counted once", value: current.duplicates, color: CHART_COLORS.possible },
+    { label: "Duplicates", hint: "Repeated rows in Zoho, counted once", value: current.duplicates, color: CHART_COLORS.possible },
   ];
 
   return (
@@ -72,26 +73,33 @@ export function SyncRunSheet({ run, onClose }: { run: SyncRun | null; onClose: (
             parts={breakdown}
           />
 
+          {current.details?.tables && Object.keys(current.details.tables).length ? (
+            <section>
+              <SectionTitle>By table</SectionTitle>
+              <SyncTableBreakdown tables={current.details.tables} preview={preview} />
+            </section>
+          ) : null}
+
           <section>
             <SectionTitle>Clean-up and data quality</SectionTitle>
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <StatTile
                 icon={Trash2}
-                tone="danger"
+                tone={removed ? "danger" : "neutral"}
                 label={preview ? "Would be removed" : "Removed"}
                 value={removed}
                 hint={
                   preview
-                    ? "No longer in the Zoho report; a sync would delete them from the database"
-                    : "No longer in the Zoho report, so deleted from the database"
+                    ? "No longer in Zoho; a sync would delete them from the database"
+                    : "No longer in Zoho, so deleted from the database"
                 }
               />
               <StatTile
                 icon={current.invalidValues ? TriangleAlert : ShieldCheck}
                 tone={current.invalidValues ? "warning" : "good"}
-                label="Unreadable values"
+                label="Flagged values"
                 value={current.invalidValues}
-                hint={current.invalidValues ? "Didn't fit their column type and were left blank" : "Every value fit its column"}
+                hint={current.invalidValues ? "Couldn't be cleaned; the Zoho text is kept and flagged on the profile" : "Every value fit its column"}
               />
             </dl>
           </section>

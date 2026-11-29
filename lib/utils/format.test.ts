@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime, formatRelative } from "./format";
+import { formatDate, formatDateTime, formatRelative, formatShortDateTime } from "./format";
 
 describe("date formatting", () => {
   it("formats dates in UTC", () => {
@@ -14,6 +14,11 @@ describe("date formatting", () => {
     expect(formatDateTime("2026-11-04T14:00:15.000Z")).toBe("Nov 4, 2026 · 14:00 UTC");
     expect(formatDateTime("2026-11-04T00:05:00.000Z")).toBe("Nov 4, 2026 · 00:05 UTC");
     expect(formatDateTime(null)).toBe("—");
+  });
+
+  it("formats short date-times for dense tables, including Postgres offsets", () => {
+    expect(formatShortDateTime("2026-11-27T20:05:58.236+00:00")).toBe("Nov 27 · 20:05");
+    expect(formatShortDateTime(null)).toBe("—");
   });
 
   it("formats relative times against a given instant", () => {

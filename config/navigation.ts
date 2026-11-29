@@ -9,8 +9,10 @@ import {
   SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
+import type { Permission } from "@/lib/auth/permissions";
 
-export type NavItem = { label: string; href: string; icon: LucideIcon };
+/** `permission`: shown only to roles that have it. */
+export type NavItem = { label: string; href: string; icon: LucideIcon; permission?: Permission };
 export type NavGroup = { label: string; items: NavItem[] };
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -34,7 +36,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "System",
     items: [
       { label: "Sync & Logs", href: "/sync-logs", icon: Activity },
-      { label: "Settings", href: "/settings/general", icon: Settings },
+      { label: "Settings", href: "/settings/general", icon: Settings, permission: "settings.manage" },
     ],
   },
 ];
@@ -55,6 +57,7 @@ export const SEGMENT_LABELS: Record<string, string> = {
   criteria: "Criteria",
   content: "Content",
   logs: "Logs",
+  email: "Email",
   "search-boxes": "Search Boxes",
   "filter-presets": "Filter Presets",
   templates: "Email Templates",

@@ -1,4 +1,4 @@
-import { createMockId } from "@/lib/mock/store";
+import { contentApi } from "@/lib/api/email";
 import type {
   DripSequence,
   DripSequenceFormValues,
@@ -7,84 +7,82 @@ import type {
   QuestionSet,
   QuestionSetFormValues,
 } from "@/lib/types";
-import { realNow } from "@/lib/utils/clock";
-import { readDb, writeDb } from "./db";
+import { live, orNull } from "./live";
 
-type Stored = { id: string; updatedAt: string };
-
-/** Shared upsert for every content collection. */
-function upsert<T extends Stored>(list: T[], record: T): T[] {
-  return list.some((candidate) => candidate.id === record.id)
-    ? list.map((candidate) => (candidate.id === record.id ? record : candidate))
-    : [...list, record];
-}
-
-function stamp<T extends object>(values: T, prefix: string, id?: string): T & Stored {
-  return { ...values, id: id ?? createMockId(prefix), updatedAt: realNow().toISOString() };
-}
-
-// Email templates
+// Email templates (API)
 export async function listEmailTemplates(): Promise<EmailTemplate[]> {
-  return readDb((db) => db.emailTemplates);
+  return live(() => contentApi.templates());
 }
 
 export async function getEmailTemplate(id: string): Promise<EmailTemplate | null> {
-  return readDb((db) => db.emailTemplates.find((template) => template.id === id) ?? null);
+  return orNull(() => contentApi.template(id));
 }
 
 export async function saveEmailTemplate(values: EmailTemplateFormValues, id?: string): Promise<EmailTemplate> {
-  return writeDb((db) => {
-    const record = stamp(values, "tpl", id);
-    db.emailTemplates = upsert(db.emailTemplates, record);
-    return record;
-  });
+  return id ? contentApi.updateTemplate(id, values) : contentApi.createTemplate(values);
 }
 
-// Question sets
+/** Refused (deleted: false) while a drip sequence still uses it; `usedBy` names those sequences. */
+export async function deleteEmailTemplate(id: string): Promise<{ deleted: boolean; usedBy: string[] }> {
+  return contentApi.removeTemplate(id);
+}
+
+// Question sets (API): shown to recipients after an email's response button
 export async function listQuestionSets(): Promise<QuestionSet[]> {
-  return readDb((db) => db.questionSets);
+  return live(() => contentApi.questionSets());
 }
 
 export async function getQuestionSet(id: string): Promise<QuestionSet | null> {
-  return readDb((db) => db.questionSets.find((set) => set.id === id) ?? null);
+  return orNull(() => contentApi.questionSet(id));
 }
 
 export async function saveQuestionSet(values: QuestionSetFormValues, id?: string): Promise<QuestionSet> {
-  return writeDb((db) => {
-    const record = stamp(values, "qs", id);
-    db.questionSets = upsert(db.questionSets, record);
-    return record;
-  });
+  return id ? contentApi.updateQuestionSet(id, values) : contentApi.createQuestionSet(values);
 }
 
-// Drip sequences
+export async function previewQuestionSet(values: Pick<QuestionSetFormValues, "questions">) {
+  return contentApi.previewQuestionSet(values);
+}
+
+// Drip sequences (API)
 export async function listDripSequences(): Promise<DripSequence[]> {
-  return readDb((db) => db.dripSequences);
+  return live(() => contentApi.sequences());
 }
 
 export async function getDripSequence(id: string): Promise<DripSequence | null> {
-  return readDb((db) => db.dripSequences.find((sequence) => sequence.id === id) ?? null);
+  // An empty id is a "one email" campaign.
+  if (!id) return null;
+  return orNull(() => contentApi.sequence(id));
 }
 
 export async function saveDripSequence(values: DripSequenceFormValues, id?: string): Promise<DripSequence> {
-  return writeDb((db) => {
-    const record = stamp(values, "drip", id);
-    db.dripSequences = upsert(db.dripSequences, record);
-    return record;
-  });
+  return id ? contentApi.updateSequence(id, values) : contentApi.createSequence(values);
+}
+
+export async function deleteDripSequence(id: string): Promise<boolean> {
+  return (await contentApi.removeSequence(id)).deleted;
 }
 
 /** Lightweight option lists for the campaign wizard's Content step. */
 export async function getContentOptions() {
-  return readDb((db) => ({
-    templates: db.emailTemplates.map(({ id, name, subject, campaignType }) => ({ id, name, subject, campaignType })),
-    questionSets: db.questionSets.map(({ id, name, questions }) => ({ id, name, questionCount: questions.length })),
-    dripSequences: db.dripSequences.map(({ id, name, steps }) => ({
+  const [templates, questionSets, sequences] = await Promise.all([listEmailTemplates(), listQuestionSets(), listDripSequences()]);
+  return {
+    templates: templates.map(({ id, name, subject, bodyHtml, includeResponseButtons, campaignType, interestedQuestionSetId }) => ({
       id,
       name,
-      steps: steps.map(({ label, delayDays }) => ({ label, delayDays })),
+      subject,
+      bodyHtml,
+      includeResponseButtons,
+      campaignType,
+      interestedQuestionSetId,
     })),
-  }));
+    questionSets: questionSets.map(({ id, name, questions }) => ({ id, name, questions })),
+    dripSequences: sequences.map(({ id, name, steps }) => ({
+      id,
+      name,
+      steps: steps.map(({ label, delayDays, templateId }) => ({ label, delayDays, templateId })),
+    })),
+  };
 }
 
 export type ContentOptions = Awaited<ReturnType<typeof getContentOptions>>;

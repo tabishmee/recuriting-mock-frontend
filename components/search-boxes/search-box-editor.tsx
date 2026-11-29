@@ -12,6 +12,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ViewOnlyNote } from "@/components/feedback/no-access";
 import { deleteSearchBoxAction, saveSearchBoxAction } from "@/lib/actions/search-boxes";
 import { searchBoxFormSchema } from "@/lib/schemas/search-box";
 import type { SearchBoxFormValues } from "@/lib/types";
@@ -25,9 +26,11 @@ type SearchBoxEditorProps = {
   fieldOptions: SearchableFieldOption[];
   usedBy: string[];
   initialTest: TestResult | null;
+  /** View only (roles without searchBoxes.manage): fields are disabled and nothing can be saved or deleted. */
+  readOnly?: boolean;
 };
 
-export function SearchBoxEditor({ boxId, defaultValues, fieldOptions, usedBy, initialTest }: SearchBoxEditorProps) {
+export function SearchBoxEditor({ boxId, defaultValues, fieldOptions, usedBy, initialTest, readOnly = false }: SearchBoxEditorProps) {
   const router = useRouter();
   const fieldLabels = useMemo(() => Object.fromEntries(fieldOptions.map((field) => [field.key, field.label])), [fieldOptions]);
   const form = useForm<SearchBoxFormValues>({ resolver: zodResolver(searchBoxFormSchema), defaultValues });
@@ -67,64 +70,72 @@ export function SearchBoxEditor({ boxId, defaultValues, fieldOptions, usedBy, in
       <Card>
         <form onSubmit={submit} noValidate>
           <CardHeader>
-            <CardTitle>{boxId ? "Edit search box" : "New search box"}</CardTitle>
+            <CardTitle>{readOnly ? defaultValues.name : boxId ? "Edit search box" : "New search box"}</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-5">
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <Field id="box-name" label="Name" error={errors.name?.message}>
-                {(aria) => <Input {...aria} placeholder="e.g. Roofing" {...form.register("name")} />}
+          <CardContent>
+            <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-5">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <Field id="box-name" label="Name" error={errors.name?.message}>
+                  {(aria) => <Input {...aria} placeholder="e.g. Roofing" {...form.register("name")} />}
+                </Field>
+                <Field id="box-description" label="Description" optional error={errors.description?.message}>
+                  {(aria) => <Input {...aria} placeholder="What this box finds" {...form.register("description")} />}
+                </Field>
+              </div>
+              <Field
+                id="box-terms"
+                label="Search terms"
+                description="A profile matches when any term appears in any selected field (not case-sensitive)."
+                error={errors.terms?.message ?? errors.terms?.root?.message}
+              >
+                {(aria) => (
+                  <Controller
+                    control={form.control}
+                    name="terms"
+                    render={({ field }) => <TagInput {...aria} value={field.value} onChange={field.onChange} />}
+                  />
+                )}
               </Field>
-              <Field id="box-description" label="Description" optional error={errors.description?.message}>
-                {(aria) => <Input {...aria} placeholder="What this box finds" {...form.register("description")} />}
+              <Field id="box-fields" label="Fields to search" error={errors.fields?.message ?? errors.fields?.root?.message}>
+                {(aria) => (
+                  <Controller
+                    control={form.control}
+                    name="fields"
+                    render={({ field }) => (
+                      <FieldChecklist
+                        options={fieldOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        invalid={Boolean(aria["aria-invalid"])}
+                        describedBy={aria["aria-describedby"]}
+                      />
+                    )}
+                  />
+                )}
               </Field>
-            </div>
-            <Field
-              id="box-terms"
-              label="Search terms"
-              description="A profile matches when any term appears in any selected field (not case-sensitive)."
-              error={errors.terms?.message ?? errors.terms?.root?.message}
-            >
-              {(aria) => (
-                <Controller
-                  control={form.control}
-                  name="terms"
-                  render={({ field }) => <TagInput {...aria} value={field.value} onChange={field.onChange} />}
-                />
-              )}
-            </Field>
-            <Field id="box-fields" label="Fields to search" error={errors.fields?.message ?? errors.fields?.root?.message}>
-              {(aria) => (
-                <Controller
-                  control={form.control}
-                  name="fields"
-                  render={({ field }) => (
-                    <FieldChecklist
-                      options={fieldOptions}
-                      value={field.value}
-                      onChange={field.onChange}
-                      invalid={Boolean(aria["aria-invalid"])}
-                      describedBy={aria["aria-describedby"]}
-                    />
-                  )}
-                />
-              )}
-            </Field>
-            {usedBy.length ? (
-              <p className="text-xs text-ink-muted">Used by {usedBy.join(", ")}. Edits change their results on the next run.</p>
-            ) : null}
+              {usedBy.length ? (
+                <p className="text-xs text-ink-muted">Used by {usedBy.join(", ")}. Edits change their results on the next run.</p>
+              ) : null}
+            </fieldset>
           </CardContent>
-          <CardFooter className="justify-between">
-            {boxId ? (
-              <Button variant="ghost" onClick={() => setConfirming(true)} className="text-danger hover:text-danger" disabled={deleting}>
-                <Trash2 /> {deleting ? "Deleting…" : "Delete"}
+          {readOnly ? (
+            <CardFooter className="justify-start">
+              <ViewOnlyNote>View only. Admins and recruiters can change search boxes.</ViewOnlyNote>
+            </CardFooter>
+          ) : (
+            <CardFooter className="justify-between">
+              {boxId ? (
+                <Button variant="ghost" onClick={() => setConfirming(true)} className="text-danger hover:text-danger" disabled={deleting}>
+                  <Trash2 /> {deleting ? "Deleting…" : "Delete"}
+                </Button>
+              ) : (
+                <span />
+              )}
+              <Button type="submit" variant="primary" loading={isSubmitting} disabled={boxId !== null && !isDirty}>
+                <Save /> Save search box
               </Button>
-            ) : (
-              <span />
-            )}
-            <Button type="submit" variant="primary" disabled={isSubmitting || (boxId !== null && !isDirty)}>
-              <Save /> Save search box
-            </Button>
-          </CardFooter>
+            </CardFooter>
+          )}
         </form>
       </Card>
       <SearchBoxTestPanel terms={terms} fields={fields} fieldLabels={fieldLabels} initialResult={initialTest} />

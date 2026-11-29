@@ -1,14 +1,12 @@
 import { Mail } from "lucide-react";
+import { cumulativeDays } from "@/lib/email/sequence";
 import { cn } from "@/lib/utils/cn";
 
 export type TimelineStep = { label: string; delayDays: number; detail?: string };
 
 /** Vertical timeline. Each step's delay is counted from the step before it. */
 export function DripTimeline({ steps, compact = false }: { steps: TimelineStep[]; compact?: boolean }) {
-  const days = steps.reduce<number[]>((acc, step) => {
-    const delay = Number.isFinite(step.delayDays) ? step.delayDays : 0;
-    return [...acc, (acc.at(-1) ?? 0) + delay];
-  }, []);
+  const days = cumulativeDays(steps);
   return (
     <ol className="relative">
       {steps.map((step, index) => {

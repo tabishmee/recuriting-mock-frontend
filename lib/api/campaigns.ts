@@ -19,7 +19,7 @@ import { fieldDefinitionSchema } from "@/lib/schemas/field";
 import { filterPresetSchema } from "@/lib/schemas/filter-preset";
 import { dataSchema, paginatedSchema } from "@/lib/schemas/profile-api";
 import { searchBoxSchema } from "@/lib/schemas/search-box";
-import { generalSettingsSchema } from "@/lib/schemas/settings";
+import { emailAccountSchema, generalSettingsSchema } from "@/lib/schemas/settings";
 import type {
   CampaignFilters,
   CampaignFormValues,
@@ -168,4 +168,6 @@ export const settingsApi = {
 
   saveGeneral: async (values: GeneralSettings, updatedBy: string) =>
     (await api.put("/settings/general", { schema: settings, body: { values, updatedBy } })).data,
+
+  email: async () => (await api.get("/settings/email", { schema: dataSchema(emailAccountSchema) })).data,
 };

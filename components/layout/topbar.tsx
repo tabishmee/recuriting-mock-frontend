@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ApiError } from "@/lib/api/client";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { Breadcrumbs } from "./breadcrumbs";
 import { LastSyncIndicator } from "./last-sync-indicator";
@@ -8,8 +9,14 @@ import { MobileNav } from "./mobile-nav";
 import { UserMenu } from "./user-menu";
 
 async function CurrentUserMenu() {
-  const user = await getCurrentUser();
-  return <UserMenu user={user} />;
+  // An unreachable API shouldn't take the whole frame down; the page itself reports it.
+  const user = await getCurrentUser({ allowDefaultPassword: true }).catch((error: unknown) => {
+    if (error instanceof ApiError) return null;
+    throw error;
+  });
+  if (!user) return <Skeleton className="size-8 rounded-full" />;
+  const { name, email, role, avatarColor } = user;
+  return <UserMenu user={{ name, email, role, avatarColor }} />;
 }
 
 export function Topbar() {

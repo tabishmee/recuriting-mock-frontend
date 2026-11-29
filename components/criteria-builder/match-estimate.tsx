@@ -1,10 +1,11 @@
 "use client";
 
-import { Loader2, UserMinus } from "lucide-react";
+import { UserMinus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { StatusStackedBar } from "@/components/status/status-stacked-bar";
 import { formatNumber } from "@/lib/utils/format";
 import { useMatchEstimate, type EstimateSettings } from "./use-match-estimate";
+import { Spinner } from "@/components/ui/spinner";
 
 function Metric({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
@@ -45,7 +46,7 @@ export function MatchEstimate({ settings, defaultThreshold }: MatchEstimateProps
     <div aria-live="polite" aria-busy={pending}>
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-ink">Matching profiles</h3>
-        {pending ? <Loader2 aria-label="Updating estimate" className="size-4 animate-spin text-ink-muted" /> : null}
+        {pending ? <Spinner label="Updating estimate" className="text-ink-muted" /> : null}
       </div>
       {!valid || !summary ? (
         <p className="text-sm text-ink-muted">

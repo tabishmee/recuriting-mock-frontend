@@ -19,6 +19,7 @@ export const DATA_ISSUES = {
   missing_state: "Missing state",
   missing_year_founded: "Missing year founded",
   expired_cpl: "Expired CPL",
+  flagged_values: "Flagged values",
 } as const;
 
 export const MATCH_STATUSES = {
@@ -50,8 +51,8 @@ export const ROLES = {
 
 export const ROLE_DESCRIPTIONS: Record<keyof typeof ROLES, string> = {
   admin: "Full access, including settings, users and content.",
-  recruiter: "Create and run campaigns, export results.",
-  viewer: "Read-only access to profiles and campaigns.",
+  recruiter: "Create and run campaigns, send email, export results, manage presets and search boxes, and view email content.",
+  viewer: "Read-only access to profiles, campaigns and email content.",
 };
 
 export const ROLE_OPTIONS = (Object.keys(ROLES) as (keyof typeof ROLES)[]).map((role) => ({
@@ -68,6 +69,8 @@ export const MERGE_FIELDS = [
   { token: "campaign_name", label: "Campaign name" },
   { token: "sender_name", label: "Sender name" },
   { token: "response_link", label: "Response link" },
+  { token: "interested_link", label: "Interested link" },
+  { token: "not_interested_link", label: "Not interested link" },
 ] as const;
 
 export const DEFAULT_PAGE_SIZE = 50;

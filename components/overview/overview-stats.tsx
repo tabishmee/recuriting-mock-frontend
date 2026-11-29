@@ -20,7 +20,7 @@ export function OverviewStats({ totalProfiles, flaggedProfiles, activeCampaigns,
         value={formatNumber(totalProfiles)}
         icon={Building2}
         tone="accent"
-        hint="Synced from Zoho Analytics"
+        hint="One per company, synced from 8 Zoho tables"
       />
       <StatCard
         label="Flagged for data issues"

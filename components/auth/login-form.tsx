@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
@@ -59,13 +60,21 @@ export function LoginForm() {
           />
         )}
       </Field>
-      <Field id="login-password" label="Password" error={errors.password?.message}>
+      <Field
+        id="login-password"
+        label="Password"
+        error={errors.password?.message}
+        action={
+          <Link href="/forgot-password" className="text-xs font-medium text-accent underline-offset-4 hover:underline">
+            Forgot password?
+          </Link>
+        }
+      >
         {(aria) => (
           <PasswordInput {...aria} autoComplete="current-password" className="h-10" {...form.register("password")} />
         )}
       </Field>
-      <Button type="submit" variant="primary" size="lg" disabled={busy} className="mt-1 h-11 w-full">
-        {busy ? <Loader2 className="animate-spin" /> : null}
+      <Button type="submit" variant="primary" size="lg" loading={busy} className="mt-1 h-11 w-full">
         {redirecting ? "Signing you in…" : isSubmitting ? "Checking…" : "Sign in"}
         {!busy ? <ArrowRight /> : null}
       </Button>

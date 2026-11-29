@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth/current-user";
+import { authorize } from "@/lib/auth/current-user";
 import { deleteFilterPreset, duplicateFilterPreset, saveFilterPreset } from "@/lib/data/filter-presets";
 import { saveFilterPresetSchema } from "@/lib/schemas/filter-preset";
 import type { ActionResult, FilterPreset } from "@/lib/types";
@@ -23,20 +23,24 @@ export async function saveFilterPresetAction(
 ): Promise<ActionResult<FilterPreset>> {
   const parsed = parseInput(saveFilterPresetSchema, input);
   if (!parsed.success) return fail(parsed.error);
-  const actor = asActor(await getCurrentUser());
-  return settled(await callApi(() => saveFilterPreset(parsed.data.values, { id: parsed.data.id, actor })));
+  const auth = await authorize("presets.manage");
+  if (!auth.ok) return auth;
+  return settled(await callApi(() => saveFilterPreset(parsed.data.values, { id: parsed.data.id, actor: asActor(auth.user) })));
 }
 
 export async function duplicateFilterPresetAction(id: string): Promise<ActionResult<FilterPreset>> {
   const parsed = parseInput(presetIdSchema, id);
   if (!parsed.success) return fail(parsed.error);
-  const actor = asActor(await getCurrentUser());
-  return settled(await callApi(() => duplicateFilterPreset(parsed.data, actor)));
+  const auth = await authorize("presets.manage");
+  if (!auth.ok) return auth;
+  return settled(await callApi(() => duplicateFilterPreset(parsed.data, asActor(auth.user))));
 }
 
 export async function deleteFilterPresetAction(id: string): Promise<ActionResult<null>> {
   const parsed = parseInput(presetIdSchema, id);
   if (!parsed.success) return fail(parsed.error);
+  const auth = await authorize("presets.manage");
+  if (!auth.ok) return auth;
   const result = await callApi(() => deleteFilterPreset(parsed.data));
   if (!result.ok) return result;
   if (!result.data) return fail(GONE);

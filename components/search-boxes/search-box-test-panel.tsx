@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConical, Loader2 } from "lucide-react";
+import { FlaskConical } from "lucide-react";
 import { useState, useTransition } from "react";
 import { SimpleBarChart } from "@/components/charts/simple-bar-chart";
 import { Button } from "@/components/ui/button";
@@ -42,8 +42,8 @@ export function SearchBoxTestPanel({
           <CardTitle>Test this box</CardTitle>
           <CardDescription>Runs the terms against every synced profile.</CardDescription>
         </div>
-        <Button variant="secondary" size="sm" onClick={run} disabled={!ready || pending}>
-          {pending ? <Loader2 className="animate-spin" /> : <FlaskConical />} Run test
+        <Button variant="secondary" size="sm" onClick={run} disabled={!ready} loading={pending}>
+          <FlaskConical /> Run test
         </Button>
       </CardHeader>
       <CardContent>

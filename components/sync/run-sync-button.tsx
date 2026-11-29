@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Loader2, RefreshCw } from "lucide-react";
+import { Eye, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { startSyncAction } from "@/lib/actions/sync";
 import { cn } from "@/lib/utils/cn";
+import { Spinner } from "@/components/ui/spinner";
 
 const MODES = [
   { dryRun: false, icon: RefreshCw, title: "Sync now", text: "Import new and changed profiles from Zoho into the database." },
@@ -35,13 +36,13 @@ export function RunSyncButton({ running, canRun, disabledReason: blocked }: RunS
       router.refresh();
     });
 
-  const disabledReason = blocked ?? (running ? "A sync is already running" : !canRun ? "Viewers can't start a sync" : undefined);
+  const disabledReason = blocked ?? (running ? "A sync is already running" : !canRun ? "Only admins and recruiters can start a sync" : undefined);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="primary" disabled={Boolean(disabledReason)} title={disabledReason}>
-          {running ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+          {running ? <Spinner /> : <RefreshCw />}
           {running ? "Sync running…" : "Run sync"}
         </Button>
       </DialogTrigger>
@@ -53,8 +54,7 @@ export function RunSyncButton({ running, canRun, disabledReason: blocked }: RunS
             <Button variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={start} disabled={pending}>
-              {pending ? <Loader2 className="animate-spin" /> : null}
+            <Button variant="primary" onClick={start} loading={pending}>
               {dryRun ? "Start preview" : "Start sync"}
             </Button>
           </>

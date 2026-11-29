@@ -41,12 +41,15 @@ export function QuestionCondition({ condition, earlier, onChange, error }: Quest
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-muted p-2 text-sm">
-        <CornerDownRight aria-hidden className="size-4 text-ink-muted" />
-        <span className="text-ink-muted">Show only if</span>
+      {/* Phones: the two pickers stack full width; wider screens keep the sentence on one line. */}
+      <div className="flex flex-col gap-2 rounded-lg bg-surface-muted p-2 text-sm sm:flex-row sm:flex-wrap sm:items-center">
+        <span className="flex items-center gap-2 text-ink-muted">
+          <CornerDownRight aria-hidden className="size-4" />
+          Show only if
+        </span>
         <Select
           aria-label="Question that controls this one"
-          className="w-56"
+          className="w-full sm:w-56"
           value={condition.questionId}
           onValueChange={(questionId) => onChange({ questionId, equals: "" })}
           options={earlier.map((question, index) => ({
@@ -54,11 +57,11 @@ export function QuestionCondition({ condition, earlier, onChange, error }: Quest
             label: `Q${index + 1}. ${question.prompt || "Untitled question"}`,
           }))}
         />
-        <span className="text-ink-muted">is</span>
+        <span className="text-ink-muted max-sm:-mb-1 max-sm:text-xs">is</span>
         {answers ? (
           <Select
             aria-label="Answer that shows this question"
-            className="w-40"
+            className="w-full sm:w-40"
             placeholder="Answer"
             value={condition.equals}
             onValueChange={(equals) => onChange({ ...condition, equals })}
@@ -67,13 +70,13 @@ export function QuestionCondition({ condition, earlier, onChange, error }: Quest
         ) : (
           <Input
             aria-label="Answer that shows this question"
-            className="w-40"
+            className="w-full sm:w-40"
             value={condition.equals}
             onChange={(event) => onChange({ ...condition, equals: event.target.value })}
           />
         )}
-        <Button variant="ghost" size="icon-sm" aria-label="Remove condition" onClick={() => onChange(null)}>
-          <X />
+        <Button variant="ghost" size="sm" aria-label="Remove condition" onClick={() => onChange(null)} className="self-end sm:self-auto sm:px-2">
+          <X /> <span className="sm:sr-only">Remove condition</span>
         </Button>
       </div>
       {error ? <p role="alert" className="mt-1 text-xs font-medium text-danger">{error}</p> : null}

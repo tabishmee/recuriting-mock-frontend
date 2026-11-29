@@ -1,47 +1,20 @@
 "use server";
 
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth/current-user";
-import { issueTemporaryPassword } from "@/lib/data/auth";
-import { inviteUser, setFieldFilterable, updateGeneralSettings, updateUserRole } from "@/lib/data/settings";
-import { generalSettingsSchema, inviteUserSchema, updateUserRoleSchema } from "@/lib/schemas/settings";
-import type { ActionResult, GeneralSettings, InviteUserValues, User } from "@/lib/types";
+import { authorize } from "@/lib/auth/current-user";
+import { setFieldFilterable, updateGeneralSettings } from "@/lib/data/settings";
+import { generalSettingsSchema } from "@/lib/schemas/settings";
+import type { ActionResult, GeneralSettings } from "@/lib/types";
 import { callApi, fail, invalidateAll, ok, parseInput } from "./helpers";
-
-const ADMIN_ONLY = "Only administrators can change this.";
 
 export async function updateGeneralSettingsAction(values: GeneralSettings): Promise<ActionResult<GeneralSettings>> {
   const parsed = parseInput(generalSettingsSchema, values);
   if (!parsed.success) return fail(parsed.error);
-  const admin = await requireAdmin();
-  if (!admin) return fail(ADMIN_ONLY);
-  const result = await callApi(() => updateGeneralSettings(parsed.data, admin.name));
+  const auth = await authorize("settings.manage");
+  if (!auth.ok) return auth;
+  const result = await callApi(() => updateGeneralSettings(parsed.data, auth.user.name));
   if (result.ok) invalidateAll();
   return result;
-}
-
-/** Admin only. Creates the user and returns a temporary password to share with them once. */
-export async function inviteUserAction(
-  values: InviteUserValues,
-): Promise<ActionResult<{ user: User; temporaryPassword: string }>> {
-  const parsed = parseInput(inviteUserSchema, values);
-  if (!parsed.success) return fail(parsed.error);
-  if (!(await requireAdmin())) return fail("Only administrators can invite people.");
-  const result = await inviteUser(parsed.data);
-  if (typeof result === "string") return fail(result);
-  const temporaryPassword = await issueTemporaryPassword(result.id);
-  // The invite dialog refreshes the team list when it closes.
-  return ok({ user: result, temporaryPassword });
-}
-
-export async function updateUserRoleAction(input: z.input<typeof updateUserRoleSchema>): Promise<ActionResult> {
-  const parsed = parseInput(updateUserRoleSchema, input);
-  if (!parsed.success) return fail(parsed.error);
-  if (!(await requireAdmin())) return fail(ADMIN_ONLY);
-  const error = await updateUserRole(parsed.data.userId, parsed.data.role);
-  if (error) return fail(error);
-  invalidateAll();
-  return ok(undefined);
 }
 
 const fieldToggleSchema = z.object({ key: z.string().min(1), filterable: z.boolean() });
@@ -49,7 +22,8 @@ const fieldToggleSchema = z.object({ key: z.string().min(1), filterable: z.boole
 export async function setFieldFilterableAction(input: z.input<typeof fieldToggleSchema>): Promise<ActionResult> {
   const parsed = parseInput(fieldToggleSchema, input);
   if (!parsed.success) return fail(parsed.error);
-  if (!(await requireAdmin())) return fail(ADMIN_ONLY);
+  const auth = await authorize("settings.manage");
+  if (!auth.ok) return auth;
   const result = await callApi(() => setFieldFilterable(parsed.data.key, parsed.data.filterable));
   if (!result.ok) return result;
   invalidateAll();

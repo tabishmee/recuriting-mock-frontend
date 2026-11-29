@@ -2,7 +2,7 @@
 
 The internal campaign platform. Admins build structured campaigns (criteria with Required/Preferred rules, nested AND/OR groups and Gorilla Search-style search boxes) that sort synced contractor profiles into **Strong Match**, **Possible Match** and **Not Currently Qualified**.
 
-Profiles, sync logs, campaigns, criteria fields, filter presets, search boxes, matching results and general settings come from the `recruiting-backend` API. People, sign-in and campaign content (templates, question sets, drip timing) are still kept in an in-memory store in this app.
+Profiles, sync logs, campaigns, criteria fields, filter presets, search boxes, matching results, general settings, email content, campaign email (sending and tracking) and the team itself (people, passwords, invites, roles) come from the `recruiting-backend` API. This app only keeps the signed session cookie.
 
 ```bash
 npm install
@@ -22,7 +22,7 @@ app/
   (platform)/                   Sidebar + top bar shell (layout.tsx), page fade-in (template.tsx)
     overview/  profiles/  profiles/[id]/
     campaigns/  campaigns/new/  campaigns/[id]/edit/
-    campaigns/[id]/(tabs)/      results · criteria · content · logs (shared header + tabs)
+    campaigns/[id]/(tabs)/      results · profiles · email · criteria · content · logs (shared header + tabs)
     filter-presets/  filter-presets/new/  filter-presets/[id]/
     search-boxes/  content/{templates,questions,drip-timing}/
     sync-logs/  settings/{general,users-roles,fields}/
@@ -38,7 +38,7 @@ components/
 config/                         Navigation, campaign types, operators, field library, constants
 lib/
   data/                         Repositories, one per domain (the only data entry point)
-  mock/                         In-memory store for users, sign-in and campaign content
+  auth/                         Session cookie, current user (checked with the API), permission matrix
   matching/                     Criteria tree helpers and readable rule labels (matching itself runs in the API)
   actions/                      Server actions: validate with zod → call repositories → revalidate
   schemas/                      All zod schemas (forms, domain records, URL query parsing)
@@ -97,9 +97,18 @@ The Profiles list and detail pages read real synced data from `recruiting-backen
 
 `lib/api/campaigns.ts` holds the typed clients; `lib/data/campaigns.ts`, `campaign-results.ts`, `filter-presets.ts`, `search-boxes.ts`, `settings.ts` and `runs.ts` call them and keep the function names the pages already used. Matching (statuses, scores, exclusions, overrides) runs in the API over the real profiles; this app only adds the readable label for each criterion (`lib/matching/describe.ts`). Writes go through `lib/actions/*`, which turn API errors a user can act on into form messages (`callApi` in `lib/actions/helpers.ts`).
 
-A campaign has five tabs: **Results** (charts: match split, funnel, per-criterion pass rates, trend across runs, score distribution, top states, data issues), **Profiles** (the matched profiles as a table or board, with the Export popup), Criteria, Content and Logs. A profile opened from a campaign stays under `/campaigns/[id]/profiles/[profileId]`, so "back" returns to that campaign. Chart fills live in `config/chart-colors.ts`; chart components in `components/charts/`.
+A campaign has six tabs: **Results** (charts: match split, funnel, per-criterion pass rates, trend across runs, score distribution, top states, data issues), **Profiles** (the matched profiles as a table or board, with the Export popup and Send email), **Email** (sending status, opens/clicks/answers per person and per step, pause/resume/cancel), Criteria, Content and Logs. A profile opened from a campaign stays under `/campaigns/[id]/profiles/[profileId]`, so "back" returns to that campaign. Chart fills live in `config/chart-colors.ts`; chart components in `components/charts/`.
 
 Forms on "new" and "edit" pages are wrapped in `components/forms/fresh-on-return.tsx`, because Next keeps a visited page alive in the background: without it a wizard would reopen showing the last campaign.
+
+## Campaign email comes from the API
+
+`lib/api/email.ts`, `lib/data/email.ts` and `lib/actions/email.ts` (components in `components/email/`):
+
+- **Send email** on the Profiles tab starts the campaign's drip sequence (or its single template) for the ticked rows or everyone in the current tab. The dialog shows the sequence by day and a sandboxed preview of step 1. Nobody is emailed twice; "Run matching" never sends email.
+- **Test mode** (the API's default outside production): only test profiles receive email, and every screen that sends says so.
+- The **Email** tab shows totals (rates count people), a per-step funnel and a server-paginated recipients table; a row opens that person's step timeline.
+- Templates (with optional Interested / Not interested buttons) and drip sequences are edited under Content and stored by the API.
 
 ## Sync & Logs comes from the API
 
@@ -110,22 +119,18 @@ The Sync & Logs page shows real Zoho syncs from `recruiting-backend` (`lib/api/s
 - While a sync runs the page refreshes every 3 seconds to show its progress, and the top bar shows "Syncing…".
 - The campaign Logs tab and the Overview show real matching runs and syncs.
 
-## What is still kept in this app
+## Sign-in, team and roles
 
-Components and pages only import from `lib/data/*` (reads) and `lib/actions/*` (writes). They never import `lib/mock`.
+Email and password, no third-party sign-in. People live in the backend (`team_users`); the frontend calls it through `lib/api/users.ts`.
 
-`lib/mock/store.ts` is an in-memory store for the three things the API doesn't hold yet: users, their password hashes, and campaign content (email templates, question sets, drip sequences). It resets when the server restarts. To move one to the API, replace the `readDb(...)` / `writeDb(...)` call in its `lib/data/*` file with an API call and keep the function signature; `lib/data/auth.ts` is the only file that reads credentials.
-
-## Sign-in
-
-Email and password, no third-party sign-in.
-
-- **First admin:** `config/auth.ts` defines the default administrator (`admin@example.com` / `RES@admin`). Sign in with it, then change the password from **Account** (user menu → Account & password). A red banner shows on every page until you do. Before going live, move this password out of source control.
-- **Inviting people:** Settings → Users & Roles → **Invite user** creates the account and shows a one-time temporary password to share. On first sign-in the person must choose their own password before they can open any other page. Admins can **Reset password** for anyone else the same way.
-- **Passwords** are hashed with scrypt (`lib/auth/password.ts`); new ones need 8+ characters with upper and lower case letters and a number. Five failed attempts lock an email for 15 minutes.
-- **Sessions** are HTTP-only cookies signed with HMAC-SHA-256 (`lib/auth/session-token.ts`), valid for 12 hours. `proxy.ts` redirects signed-out visitors to `/login` (API calls get 401); server actions re-check the user, and admin-only actions check the role.
-- **Set `AUTH_SECRET`** in every deployed environment (Vercel, VPS), e.g. `openssl rand -base64 32`. Without it a development secret is used and a warning is logged.
+- **First admin:** added to the database by the backend migration `20261130010000_seed_admin` (`npm run db:deploy`): `admin@example.com` / `RES@admin`. Until that default password is changed, every page sends the admin to **Account** (`/account?required=1`) and other actions are refused.
+- **Inviting people:** Settings → Users & Roles → **Invite people** (admins). The person gets an email with a link (`/invite/<token>`, 7 days) and chooses their own password; no password is ever shown or sent. Where emails are only logged (development), the dialog shows the link to copy instead. Admins can resend or cancel an invitation, revoke access (signs the person out everywhere) and restore it.
+- **Forgot password:** `/forgot-password` sends a reset link (`/reset-password/<token>`, 60 minutes) only to people an admin invited; the page always answers the same way.
+- **Sessions** are HTTP-only cookies signed with HMAC-SHA-256 holding `{ sub, ver, exp }` (`lib/auth/session-token.ts`), valid for 12 hours. `proxy.ts` only checks the signature; `getCurrentUser()` confirms the user and session version with the backend once per request, and every data read goes through it. Changing a password, a reset, a revoke or "Sign out of all other devices" bumps the version, which ends the other sessions at once.
+- **Roles:** `lib/auth/permissions.ts` is the matrix (admin, recruiter, viewer). Every server action and the export route check it on the server; the UI hides what a role can't use (`useCan` / `<Can>` from `components/auth/permissions-provider.tsx`). Settings are admin-only.
+- **Set `AUTH_SECRET`** in every deployed environment (Vercel, VPS), e.g. `openssl rand -base64 32`. Production refuses to run without one of at least 32 characters; development without it uses a random secret per `next dev` process, so a restart signs everyone out.
+- **`TRUSTED_IP_HEADER`**: the header your reverse proxy sets to the client address, sent to the backend for its sign-in rate limits (`x-real-ip` behind nginx; `x-forwarded-for` uses only its last hop). Unset: no IP is sent.
 
 ## Starter data
 
-The in-memory store starts with 6 demo users, 3 email templates, 3 question sets and 2 drip sequences (`lib/mock/fixtures.ts`, `lib/mock/content.ts`). Campaigns, presets and search boxes start empty and are saved in the API's database.
+Campaigns, presets and search boxes start empty and are saved in the API's database.

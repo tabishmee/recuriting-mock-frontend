@@ -7,6 +7,8 @@ export const SAMPLE_MERGE_VALUES: Record<string, string> = {
   campaign_name: "Texas Region Roofing Recruitment",
   sender_name: "ProfileGorilla Network Team",
   response_link: "https://example.com/respond/abc123",
+  interested_link: "https://example.com/respond/abc123?answer=interested",
+  not_interested_link: "https://example.com/respond/abc123?answer=not_interested",
 };
 
 const TOKEN = /\{\{\s*([a-z_]+)\s*\}\}/g;

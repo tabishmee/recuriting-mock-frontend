@@ -1,4 +1,4 @@
-import type { RequestInterceptor, ResponseInterceptor } from "./client";
+import { redactPath, type RequestInterceptor, type ResponseInterceptor } from "./client";
 
 export const withApiKey =
   (apiKey: string | undefined): RequestInterceptor =>
@@ -31,7 +31,7 @@ export function slowRequestLogger(thresholdMs: number): { request: RequestInterc
     response: (response, request) => {
       const started = startedAt.get(request.init);
       const elapsed = started === undefined ? 0 : Math.round(performance.now() - started);
-      if (elapsed > thresholdMs) console.warn(`[api] ${request.url.pathname} took ${elapsed}ms (${response.status})`);
+      if (elapsed > thresholdMs) console.warn(`[api] ${redactPath(request.url.pathname)} took ${elapsed}ms (${response.status})`);
       return response;
     },
   };

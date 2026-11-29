@@ -41,8 +41,10 @@ import type {
   profileFilterOptionsSchema,
   profileRowSchema,
 } from "@/lib/schemas/profile-api";
-import type { syncRunSchema, syncScheduleFormSchema, syncScheduleSchema, syncStatusSchema } from "@/lib/schemas/sync-api";
-import type { generalSettingsSchema, inviteUserSchema, roleSchema, userSchema } from "@/lib/schemas/settings";
+import type { syncRunSchema, syncScheduleFormSchema, syncScheduleSchema, syncStatusSchema, syncTableDetailSchema } from "@/lib/schemas/sync-api";
+import type { generalSettingsSchema } from "@/lib/schemas/settings";
+import type { inviteUserSchema, roleSchema, userEventSchema, userOptionSchema, userSchema, userStatusSchema } from "@/lib/schemas/users";
+import type { AvatarColorKey } from "@/config/avatar-colors";
 
 export type { CriteriaGroup, CriteriaNode, CriteriaRule } from "@/lib/schemas/criteria";
 export type { SortParam } from "@/lib/schemas/queries";
@@ -54,6 +56,7 @@ export type ProfileRow = z.infer<typeof profileRowSchema>;
 
 // Zoho sync (from the API)
 export type SyncRun = z.infer<typeof syncRunSchema>;
+export type SyncTableDetail = z.infer<typeof syncTableDetailSchema>;
 export type SyncSchedule = z.infer<typeof syncScheduleSchema>;
 export type SyncScheduleForm = z.infer<typeof syncScheduleFormSchema>;
 export type SyncStatus = z.infer<typeof syncStatusSchema>;
@@ -114,9 +117,17 @@ export type RecordError = z.infer<typeof recordErrorSchema>;
 
 // Settings
 export type GeneralSettings = z.infer<typeof generalSettingsSchema>;
+
+// Team
 export type Role = z.infer<typeof roleSchema>;
+export type UserStatus = z.infer<typeof userStatusSchema>;
 export type User = z.infer<typeof userSchema>;
+export type UserOption = z.infer<typeof userOptionSchema>;
+export type UserEvent = z.infer<typeof userEventSchema>;
 export type InviteUserValues = z.infer<typeof inviteUserSchema>;
+export type AvatarColor = AvatarColorKey;
+/** The signed-in user plus the session version their cookie carries. */
+export type CurrentUser = User & { sessionVersion: number };
 
 // Shared shapes
 export type Page<T> = { rows: T[]; total: number; page: number; pageSize: number };

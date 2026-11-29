@@ -26,6 +26,8 @@ export type KanbanBoardProps<T> = {
   renderMenuItems?: (item: T, columnId: string) => ReactNode;
   /** Resolves with an error message to roll the move back. */
   onMove: (item: T, from: string, to: string) => Promise<string | null>;
+  /** View only: no dragging and no "Move to" entries (for roles that can't change statuses). */
+  readOnly?: boolean;
 };
 
 type Move = { id: string; from: string; to: string };
@@ -57,13 +59,13 @@ function applyMove<T>(columns: KanbanColumn<T>[], getId: (item: T) => string, mo
  * Columns of cards. Cards move by mouse drag or by the keyboard-accessible
  * "Move to" menu; moves show immediately and roll back if the server declines.
  */
-export function KanbanBoard<T>({ label, columns, getId, renderCard, renderMenuItems, onMove }: KanbanBoardProps<T>) {
+export function KanbanBoard<T>({ label, columns, getId, renderCard, renderMenuItems, onMove, readOnly = false }: KanbanBoardProps<T>) {
   const [board, applyOptimistic] = useOptimistic(columns, (state, move: Move) => applyMove(state, getId, move));
   const [, startTransition] = useTransition();
   const [dragOver, setDragOver] = useState<string | null>(null);
 
   const move = (item: T, from: string, to: string) => {
-    if (from === to) return;
+    if (from === to || readOnly) return;
     startTransition(async () => {
       applyOptimistic({ id: getId(item), from, to });
       const error = await onMove(item, from, to);
@@ -86,6 +88,7 @@ export function KanbanBoard<T>({ label, columns, getId, renderCard, renderMenuIt
           key={column.id}
           aria-label={`${column.title}, ${column.total} items`}
           onDragOver={(event) => {
+            if (readOnly) return;
             event.preventDefault();
             if (dragOver !== column.id) setDragOver(column.id);
           }}
@@ -113,7 +116,8 @@ export function KanbanBoard<T>({ label, columns, getId, renderCard, renderMenuIt
                 key={getId(item)}
                 layoutKey={getId(item)}
                 dragData={`${column.id}:${getId(item)}`}
-                moveTargets={board.filter((target) => target.id !== column.id).map(({ id, title }) => ({ id, title }))}
+                moveTargets={readOnly ? [] : board.filter((target) => target.id !== column.id).map(({ id, title }) => ({ id, title }))}
+                draggable={!readOnly}
                 onMove={(to) => move(item, column.id, to)}
                 extraMenuItems={renderMenuItems?.(item, column.id)}
               >
@@ -122,7 +126,7 @@ export function KanbanBoard<T>({ label, columns, getId, renderCard, renderMenuIt
             ))}
             {column.items.length === 0 ? (
               <li className="rounded-lg border border-dashed border-border-strong px-3 py-6 text-center text-xs text-ink-muted">
-                Drop a card here
+                {readOnly ? "Nothing here" : "Drop a card here"}
               </li>
             ) : null}
           </ol>

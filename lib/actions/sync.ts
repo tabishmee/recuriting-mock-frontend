@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getCurrentUser, requireAdmin } from "@/lib/auth/current-user";
+import { authorize } from "@/lib/auth/current-user";
 import { ApiError } from "@/lib/api/client";
 import { syncApi } from "@/lib/api/sync";
 import { syncScheduleFormSchema } from "@/lib/schemas/sync-api";
@@ -14,14 +14,14 @@ const message = (error: unknown) =>
 
 const startInput = z.object({ dryRun: z.boolean() });
 
-/** Starts a sync (or a preview) in the background. Viewers can't. */
+/** Starts a sync (or a preview) in the background. Admins and recruiters only. */
 export async function startSyncAction(input: z.input<typeof startInput>): Promise<ActionResult<SyncRun>> {
   const parsed = parseInput(startInput, input);
   if (!parsed.success) return fail(parsed.error);
-  const user = await getCurrentUser();
-  if (user.role === "viewer") return fail("Viewers can't start a sync.");
+  const auth = await authorize("sync.run");
+  if (!auth.ok) return auth;
   try {
-    const run = await syncApi.start({ dryRun: parsed.data.dryRun, triggeredBy: user.name });
+    const run = await syncApi.start({ dryRun: parsed.data.dryRun, triggeredBy: auth.user.name });
     revalidatePath("/sync-logs");
     return ok(run);
   } catch (error) {
@@ -33,10 +33,10 @@ export async function startSyncAction(input: z.input<typeof startInput>): Promis
 export async function saveSyncScheduleAction(values: SyncScheduleForm): Promise<ActionResult<SyncSchedule>> {
   const parsed = parseInput(syncScheduleFormSchema, values);
   if (!parsed.success) return fail(parsed.error);
-  const admin = await requireAdmin();
-  if (!admin) return fail("Only administrators can change the sync schedule.");
+  const auth = await authorize("sync.schedule");
+  if (!auth.ok) return auth;
   try {
-    const schedule = await syncApi.saveSchedule({ ...parsed.data, updatedBy: admin.name });
+    const schedule = await syncApi.saveSchedule({ ...parsed.data, updatedBy: auth.user.name });
     revalidatePath("/sync-logs");
     return ok(schedule);
   } catch (error) {

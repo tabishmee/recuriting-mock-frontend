@@ -3,6 +3,7 @@ import {
   createColumnHelper,
   metaHelper,
   rowExpandingFeature,
+  rowSelectionFeature,
   rowSortingFeature,
   tableFeatures,
   type ColumnDef,
@@ -28,6 +29,7 @@ export const dataTableFeatures = tableFeatures({
   columnVisibilityFeature,
   rowSortingFeature,
   rowExpandingFeature,
+  rowSelectionFeature,
   columnMeta: metaHelper<DataTableColumnMeta>(),
 });
 

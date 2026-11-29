@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Loader2, Play, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, Play, Save } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { WIZARD_STEPS } from "./wizard-config";
@@ -38,8 +38,8 @@ export function WizardFooter({ step, saving, cancelHref, onBack, onNext, onSaveD
             <Button variant="secondary" onClick={onSaveDraft} disabled={saving}>
               <Save /> Save draft
             </Button>
-            <Button variant="accent" onClick={onRun} disabled={saving}>
-              {saving ? <Loader2 className="animate-spin" /> : <Play />} Run matching
+            <Button variant="accent" onClick={onRun} loading={saving}>
+              <Play /> Run matching
             </Button>
           </>
         ) : (

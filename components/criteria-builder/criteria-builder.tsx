@@ -4,6 +4,7 @@ import { FolderOpen, Settings2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useCan } from "@/components/auth/permissions-provider";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -34,7 +35,8 @@ export type CriteriaBuilderProps = {
 
 /** Nested AND/OR criteria editor that loads and saves filter presets. */
 export function CriteriaBuilder(props: CriteriaBuilderProps) {
-  const { value, onChange, fields, searchBoxes, presets, showErrors, canSavePreset = true } = props;
+  const { value, onChange, fields, searchBoxes, presets, showErrors, canSavePreset: offerSave = true } = props;
+  const canSavePreset = useCan("presets.manage") && offerSave;
   const [savedPresets, setSavedPresets] = useState(presets);
   const valid = criteriaSchema.safeParse(value).success;
   const rules = flattenRules(value);

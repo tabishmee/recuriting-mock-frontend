@@ -16,18 +16,20 @@ export function parseInput<T extends z.ZodType>(
   return { success: false, error: parsed.error.issues[0]?.message ?? "The submitted data is invalid." };
 }
 
-/**
- * Runs a write against the API. Problems the user can act on (a rejected value, a record that is gone,
- * the server being unreachable) come back as a message for the form; anything else is a real error.
- */
+/** Problems the user can act on (a rejected value, a record that is gone, the server being unreachable) become a message; anything else is a real error. */
+export function apiFailure(error: unknown): ActionResult<never> {
+  if (!(error instanceof ApiError)) throw error;
+  if (error.status === 503 || error.status === 504) return fail("The server didn't respond. Try again in a moment.");
+  if (error.status >= 400 && error.status < 500) return fail(error.message);
+  throw error;
+}
+
+/** Runs a write against the API; failures go through `apiFailure`. */
 export async function callApi<T>(write: () => Promise<T>): Promise<ActionResult<T>> {
   try {
     return ok(await write());
   } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    if (error.status === 503 || error.status === 504) return fail("The server didn't respond. Try again in a moment.");
-    if (error.status >= 400 && error.status < 500) return fail(error.message);
-    throw error;
+    return apiFailure(error);
   }
 }
 

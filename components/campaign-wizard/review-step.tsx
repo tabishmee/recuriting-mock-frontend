@@ -68,9 +68,26 @@ export function ReviewStep({ data, onEditStep, campaignId }: ReviewStepProps) {
             title="Content"
             icon={Mail}
             items={[
-              { label: "Email template", value: find(data.content.templates, values.templateId), wide: true },
-              { label: "Question set", value: find(data.content.questionSets, values.questionSetId), wide: true },
-              { label: "Drip sequence", value: find(data.content.dripSequences, values.dripSequenceId), wide: true },
+              {
+                label: "Emails",
+                value:
+                  values.emailMode === "sequence"
+                    ? (() => {
+                        const sequence = data.content.dripSequences.find((item) => item.id === values.dripSequenceId);
+                        return sequence ? `Email sequence · ${sequence.name} (${sequence.steps.length} emails)` : "—";
+                      })()
+                    : `One email · ${find(data.content.templates, values.templateId)}`,
+                wide: true,
+              },
+              {
+                label: "Questions after “I'm interested”",
+                value: (() => {
+                  const setId = data.content.templates.find((item) => item.id === values.templateId)?.interestedQuestionSetId;
+                  const set = data.content.questionSets.find((item) => item.id === setId);
+                  return set ? `${set.name} · ${set.questions.length} ${set.questions.length === 1 ? "question" : "questions"}` : "None";
+                })(),
+                wide: true,
+              },
             ]}
           />
         </div>

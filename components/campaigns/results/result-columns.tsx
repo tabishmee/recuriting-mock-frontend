@@ -14,8 +14,9 @@ import { ResultStatusMenuItems } from "./result-status-menu";
 
 const column = columnHelper<CampaignResultRow>();
 
-/** Builds the columns for one campaign, so the status menu knows where to write. */
-export function createResultColumns(campaignId: string) {
+/** Builds the columns for one campaign, so the status menu knows where to write. The menu only for `canOverride`. */
+export function createResultColumns(campaignId: string, canOverride = true) {
+  if (!canOverride) return dataColumns(campaignId);
   return column.columns([
     ...dataColumns(campaignId),
     column.display({

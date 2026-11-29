@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { authorize } from "@/lib/auth/current-user";
 import { getCampaignExport } from "@/lib/data/campaign-results";
 import { buildResultsTable, toCsv, toXlsx } from "@/lib/export/results-export";
 import { resultTabSchema } from "@/lib/schemas/queries";
@@ -11,6 +12,9 @@ const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").
 
 /** Downloads a campaign's profiles for one status ("all" = Strong + Possible) as CSV or Excel. */
 export async function GET(request: Request, { params }: RouteContext<"/api/campaigns/[id]/export">) {
+  // The download link is hidden from viewers; this is the check that counts.
+  const auth = await authorize("results.export");
+  if (!auth.ok) return Response.json({ error: auth.error }, { status: 403 });
   const { id } = await params;
   const url = new URL(request.url);
   const format = formatSchema.parse(url.searchParams.get("format"));

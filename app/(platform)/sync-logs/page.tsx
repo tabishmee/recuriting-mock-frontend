@@ -8,6 +8,7 @@ import { SyncLivePoller } from "@/components/sync/sync-live-poller";
 import { SyncOverview } from "@/components/sync/sync-overview";
 import { SyncRunsTable } from "@/components/sync/sync-runs-table";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { can } from "@/lib/auth/permissions";
 import { getSyncRun, getSyncRuns, getSyncStatus, isSyncServiceUp } from "@/lib/data/sync";
 import { parseSelectedId, parseSyncRunQuery } from "@/lib/schemas/queries";
 
@@ -37,7 +38,7 @@ export default async function SyncLogsPage({ searchParams }: PageProps<"/sync-lo
       <PageHeader
         title="Sync & Logs"
         description="Zoho Analytics syncs: run one now, preview what would change, or let the schedule run it in the background."
-        actions={<RunSyncButton running={Boolean(status.running)} canRun={user.role !== "viewer"} disabledReason={lockedReason} />}
+        actions={<RunSyncButton running={Boolean(status.running)} canRun={can(user.role, "sync.run")} disabledReason={lockedReason} />}
       />
       {locked ? (
         <p className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-surface-muted px-4 py-3 text-sm text-ink-muted">
@@ -49,7 +50,7 @@ export default async function SyncLogsPage({ searchParams }: PageProps<"/sync-lo
         </p>
       ) : null}
       <SyncLivePoller running={Boolean(status.running)} />
-      <SyncOverview status={status} canEditSchedule={!locked && user.role === "admin"} lockedReason={lockedReason} />
+      <SyncOverview status={status} canEditSchedule={!locked && can(user.role, "sync.schedule")} lockedReason={lockedReason} />
       <SyncRunsTable page={page} linked={linked} />
     </>
   );

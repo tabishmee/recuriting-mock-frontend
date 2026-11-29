@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { CheckboxMark } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { loadProfileColumnOptionsAction } from "@/lib/actions/profiles";
 import { EMPTY_FILTER_VALUE } from "@/lib/schemas/profile-api";
 import type { AdvancedFilter, ColumnOptions } from "@/lib/types";
 import { valueLabel } from "./filter-utils";
+import { Spinner } from "@/components/ui/spinner";
 
 const DEBOUNCE_MS = 250;
 
@@ -57,7 +58,11 @@ export function FacetValueEditor({ filter, onChange }: FacetValueEditorProps) {
           aria-label="Search values"
           className="h-8 pr-8 pl-8 text-sm"
         />
-        {pending ? <Loader2 aria-label="Loading values" className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-ink-subtle" /> : null}
+        {pending ? (
+          <span className="absolute top-1/2 right-2.5 -translate-y-1/2 text-ink-subtle">
+            <Spinner label="Loading values" />
+          </span>
+        ) : null}
       </div>
       {error ? <p className="text-xs text-danger">{error}</p> : null}
       <ul role="listbox" aria-multiselectable aria-label="Values" className="max-h-56 overflow-y-auto rounded-md border border-border p-1">

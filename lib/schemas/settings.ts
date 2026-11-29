@@ -1,9 +1,5 @@
 import { z } from "zod";
-import { ROLES } from "@/config/constants";
-import { keysOf } from "@/lib/utils/enum";
 import { campaignTypeSchema } from "./campaign";
-
-export const roleSchema = z.enum(keysOf(ROLES));
 
 const RESERVED_SENDERS = ["sales@profilegorilla.com"];
 
@@ -22,19 +18,34 @@ export const generalSettingsSchema = z.object({
     }),
 });
 
-export const userSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.email(),
-  role: roleSchema,
-  status: z.enum(["active", "invited"]),
-  lastActiveAt: z.string().nullable(),
+const emailDaySchema = z.object({
+  date: z.string(),
+  sent: z.number(),
+  delivered: z.number(),
+  opened: z.number(),
+  clicked: z.number(),
+  bounced: z.number(),
+  blocked: z.number(),
 });
 
-export const inviteUserSchema = z.object({
-  name: z.string().trim().min(2, "Enter their name."),
-  email: z.email("Enter a valid email address."),
-  role: roleSchema,
+/** The sending address and the Brevo plan's usage (read-only, from the API). */
+export const emailAccountSchema = z.object({
+  mode: z.enum(["test", "live"]),
+  fromAddress: z.string().nullable(),
+  fromVerified: z.boolean().nullable(),
+  connected: z.boolean(),
+  error: z.string().nullable(),
+  plan: z
+    .object({
+      type: z.string(),
+      creditsLeft: z.number(),
+      used: z.number(),
+      limit: z.number(),
+      daily: z.boolean(),
+      periodStart: z.string(),
+      periodEnd: z.string().nullable(),
+    })
+    .nullable(),
+  days: z.array(emailDaySchema),
+  checkedAt: z.string(),
 });
-
-export const updateUserRoleSchema = z.object({ userId: z.string(), role: roleSchema });

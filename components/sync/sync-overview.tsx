@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleAlert, History, Loader2 } from "lucide-react";
+import { CheckCircle2, CircleAlert, History } from "lucide-react";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import type { SyncStatus } from "@/lib/types";
@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils/cn";
 import { formatDateTime, formatDuration, formatNumber, formatRelative } from "@/lib/utils/format";
 import { ScheduleCard } from "./schedule-card";
 import { triggerLabel } from "./sync-badges";
+import { Spinner } from "@/components/ui/spinner";
 
 function OverviewCard({ title, icon, tone, children }: { title: string; icon: ReactNode; tone: string; children: ReactNode }) {
   return (
@@ -25,7 +26,7 @@ function CurrentStatus({ status }: { status: SyncStatus }) {
   const { running, lastRun } = status;
   if (running) {
     return (
-      <OverviewCard title="Right now" tone="bg-accent-soft text-accent" icon={<Loader2 aria-hidden className="size-4 animate-spin" />}>
+      <OverviewCard title="Right now" tone="bg-accent-soft text-accent" icon={<Spinner />}>
         <div aria-live="polite">
           <p className="text-lg font-semibold tracking-tight text-ink">{running.mode === "dry_run" ? "Preview running" : "Sync running"}</p>
           <p className="text-sm text-ink">{running.phase ?? "Starting"}…</p>

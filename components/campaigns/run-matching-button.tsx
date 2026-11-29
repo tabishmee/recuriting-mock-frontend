@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,8 +15,8 @@ export function RunMatchingButton({ campaignId, variant = "accent" }: { campaign
       else toast.error(result.error);
     });
   return (
-    <Button variant={variant} onClick={run} disabled={pending}>
-      {pending ? <Loader2 className="animate-spin" /> : <Play />}
+    <Button variant={variant} onClick={run} loading={pending}>
+      <Play />
       {pending ? "Running…" : "Run matching"}
     </Button>
   );

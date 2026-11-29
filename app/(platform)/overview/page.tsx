@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Can } from "@/components/auth/permissions-provider";
 import { PageHeader } from "@/components/layout/page-header";
 import { DataIssuesCard } from "@/components/overview/data-issues-card";
 import { OverviewStats } from "@/components/overview/overview-stats";
@@ -30,11 +31,13 @@ export default async function OverviewPage() {
         title="Overview"
         description="Profile data health, active campaigns and the latest sync at a glance."
         actions={
-          <Button asChild variant="primary">
-            <Link href="/campaigns/new">
-              <Plus /> New campaign
-            </Link>
-          </Button>
+          <Can permission="campaigns.manage">
+            <Button asChild variant="primary">
+              <Link href="/campaigns/new">
+                <Plus /> New campaign
+              </Link>
+            </Button>
+          </Can>
         }
       />
       <div className="flex flex-col gap-6">

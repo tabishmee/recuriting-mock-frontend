@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { ProfileDetail } from "@/components/profiles/profile-detail";
-import { getProfile } from "@/lib/data/profiles";
+import { getProfileTitle } from "@/lib/data/profiles";
 
 type Props = PageProps<"/campaigns/[id]/profiles/[profileId]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const profile = await getProfile((await params).profileId).catch(() => null);
-  return { title: profile?.name ?? "Profile" };
+  return { title: await getProfileTitle((await params).profileId) };
 }
 
 /** A profile opened from a campaign: same page, but "back" returns to that campaign's profiles. */

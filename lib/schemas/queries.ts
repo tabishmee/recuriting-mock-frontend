@@ -1,10 +1,12 @@
 import { z } from "zod";
 import type { CampaignFilters, ProfileFilters, RunFilters } from "@/lib/types";
 import { campaignStatusSchema, campaignTypeSchema, matchStatusSchema } from "./campaign";
+import { RECIPIENT_FILTERS, RESPONSE_FILTERS } from "./email-api";
 import { advancedFilterSchema } from "./profile-api";
 import { dataIssueFilterSchema, profileServiceSchema } from "./profile";
 import { DATE_PRESETS, parseDay, type DateFilter, type DatePreset } from "@/lib/utils/date-range";
 import { runStatusSchema, runTypeSchema } from "./run";
+import { roleSchema, userStatusSchema } from "./users";
 
 /**
  * URL search-param parsers for list pages. Every parser is forgiving: bad or
@@ -92,11 +94,20 @@ export function parseAdvancedFilters(raw: string | undefined) {
   }
 }
 
+const columnIdsSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9,]{1,2000}$/)
+  .optional()
+  .catch(undefined);
+
+/** Profile list state. Sort ids and column ids are checked against the column catalog by the page. */
 export function parseProfileQuery(params: RawParams) {
   const { page, sort } = baseQuery(params);
   return {
     page,
     sort: sort && /^[A-Za-z0-9]+$/.test(sort.id) ? sort : null,
+    /** `?cols=status,licenseType`: the columns to show instead of the remembered ones. */
+    columns: columnIdsSchema.parse(first(params.cols)),
     filters: profileFilterQuery.parse(flatten(params)),
     advanced: parseAdvancedFilters(first(params.filters)),
   };
@@ -142,4 +153,28 @@ export function parseView(params: RawParams) {
 
 export function parseSelectedId(params: RawParams, key = "id") {
   return first(params[key]) ?? null;
+}
+
+const recipientQuery = z.object({
+  page: pageSchema,
+  status: z.enum(RECIPIENT_FILTERS).catch("all"),
+  response: z.enum(RESPONSE_FILTERS).catch("all"),
+  search: z.string().trim().max(100).optional().catch(undefined).transform((value) => value || undefined),
+});
+
+/** Email tab recipients: `?status=opened&response=interested&search=roof&page=2`. */
+export function parseRecipientQuery(params: RawParams) {
+  return recipientQuery.parse(flatten(params));
+}
+
+const userQuery = z.object({
+  page: pageSchema,
+  q: z.string().trim().max(100).optional().catch(undefined).transform((value) => value || undefined),
+  role: roleSchema.optional().catch(undefined),
+  status: userStatusSchema.optional().catch(undefined),
+});
+
+/** Users & Roles: `?q=ava&role=recruiter&status=invited&page=2`. */
+export function parseUserQuery(params: RawParams) {
+  return userQuery.parse(flatten(params));
 }

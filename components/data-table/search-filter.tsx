@@ -1,10 +1,11 @@
 "use client";
 
-import { Loader2, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils/cn";
 import { useSharedUrlState } from "./url-state-context";
+import { Spinner } from "@/components/ui/spinner";
 
 const DEBOUNCE_MS = 300;
 
@@ -48,7 +49,7 @@ export function SearchFilter({ param = "search", placeholder, className }: Searc
       />
       <span className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center">
         {isPending && value ? (
-          <Loader2 aria-label="Searching" className="size-4 animate-spin text-ink-subtle" />
+          <Spinner label="Searching" className="text-ink-subtle" />
         ) : value ? (
           <button
             type="button"

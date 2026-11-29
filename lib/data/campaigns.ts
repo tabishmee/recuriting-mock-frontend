@@ -2,8 +2,8 @@ import { cache } from "react";
 import { campaignsApi, type Actor } from "@/lib/api/campaigns";
 import type { MatchSummary } from "@/lib/matching/types";
 import type { Campaign, CampaignFilters, CampaignFormValues, CampaignStatus, MatchStatus, Page, ResultOverride, SortParam } from "@/lib/types";
-import { readDb } from "./db";
 import { live, orNull } from "./live";
+import { listUserOptions } from "./users";
 
 export type CampaignListItem = Pick<
   Campaign,
@@ -26,9 +26,9 @@ export const getCampaign = cache(async (id: string): Promise<Campaign | null> =>
 
 const getDirectory = cache(async () => live(() => campaignsApi.directory()));
 
-/** Users are managed in the dashboard, so owner names resolve here. */
+/** Owner names come from the team (active people); anyone else shows as unassigned. */
 export async function getCampaignOwnerName(ownerId: string): Promise<string> {
-  return readDb((db) => db.users.find((user) => user.id === ownerId)?.name ?? "Unassigned");
+  return (await listUserOptions()).find((user) => user.id === ownerId)?.name ?? "Unassigned";
 }
 
 export async function getCampaignNames(): Promise<Record<string, string>> {
@@ -51,7 +51,9 @@ export async function saveCampaign(
   values: CampaignFormValues,
   options: { id?: string; intent: "draft" | "run"; actor: Actor },
 ): Promise<Campaign> {
-  const body = { values, intent: options.intent, actor: options.actor, ownerName: await getCampaignOwnerName(values.ownerId) };
+  // "One email" is saved as no sequence (the API ignores `emailMode` itself).
+  const saved = values.emailMode === "single" ? { ...values, dripSequenceId: "" } : values;
+  const body = { values: saved, intent: options.intent, actor: options.actor, ownerName: await getCampaignOwnerName(values.ownerId) };
   return options.id ? campaignsApi.update(options.id, body) : campaignsApi.create(body);
 }
 

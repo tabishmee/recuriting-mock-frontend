@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/config/auth";
-import type { Role } from "@/lib/types";
 import { sessionSecret } from "./secret";
 import { signSessionToken, verifySessionToken, type SessionPayload } from "./session-token";
 
@@ -16,9 +15,10 @@ export async function readSession(): Promise<SessionPayload | null> {
   return verifySessionToken(token, sessionSecret());
 }
 
-export async function startSession(user: { id: string; role: Role }, mustChange: boolean): Promise<void> {
+/** Issues (or re-issues, after the session version changed) the signed cookie. */
+export async function startSession(userId: string, sessionVersion: number): Promise<void> {
   const token = await signSessionToken(
-    { sub: user.id, role: user.role, mustChange, exp: Date.now() + SESSION_MAX_AGE_SECONDS * 1000 },
+    { sub: userId, ver: sessionVersion, exp: Date.now() + SESSION_MAX_AGE_SECONDS * 1000 },
     sessionSecret(),
   );
   (await cookies()).set(SESSION_COOKIE, token, {

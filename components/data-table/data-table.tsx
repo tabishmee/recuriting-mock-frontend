@@ -4,13 +4,16 @@ import {
   functionalUpdate,
   useTable,
   type ColumnVisibilityState,
+  type OnChangeFn,
   type RowData,
+  type RowSelectionState,
   type SortingState,
   type Updater,
 } from "@tanstack/react-table";
 import { useMemo, useState, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import type { SortParam } from "@/lib/types";
+import { cn } from "@/lib/utils/cn";
 import { ColumnPicker } from "./column-picker";
 import { ColumnToggle } from "./column-toggle";
 import { DataTableBody } from "./data-table-body";
@@ -32,17 +35,26 @@ export type DataTableProps<TData extends RowData> = {
   /** Filters rendered on the left of the toolbar. */
   toolbar?: ReactNode;
   toolbarEnd?: ReactNode;
+  /** Below xl, the end controls move to their own row instead of squeezing the left ones. */
+  wrapToolbar?: boolean;
   /** Full-width row under the toolbar, e.g. active filter chips. */
   toolbarBottom?: ReactNode;
   initialHidden?: string[];
-  /** Remembered, capped column choice with a searchable picker (replaces `initialHidden`). */
+  /** Remembered, capped column choice with a searchable picker (replaces `initialHidden`). Must be stable. */
   columnPreferences?: ColumnPreferences;
   onRowClick?: (row: TData) => void;
   renderExpanded?: (row: TData) => ReactNode;
+  /** Clicking anywhere on a row (outside its controls) opens its expanded details. */
+  expandOnRowClick?: boolean;
+  /** Ticked rows by id; kept by the caller so a selection survives paging. */
+  rowSelection?: RowSelectionState;
+  onRowSelectionChange?: OnChangeFn<RowSelectionState>;
   emptyMessage: string;
   emptyAction?: ReactNode;
   showColumnToggle?: boolean;
 };
+
+const NO_SELECTION: RowSelectionState = {};
 
 /** Server-paginated table shell: toolbar, sortable headers, optional row expansion, pagination. */
 export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
@@ -65,10 +77,14 @@ function DataTableView<TData extends RowData>({
   toolbar,
   toolbarEnd,
   toolbarBottom,
+  wrapToolbar = false,
   initialHidden = [],
   columnPreferences,
   onRowClick,
   renderExpanded,
+  expandOnRowClick = false,
+  rowSelection = NO_SELECTION,
+  onRowSelectionChange,
   emptyMessage,
   emptyAction,
   showColumnToggle = true,
@@ -81,10 +97,7 @@ function DataTableView<TData extends RowData>({
     () => columns.flatMap((column) => (column.enableHiding === false || !column.id ? [] : [column.id])),
     [columns],
   );
-  const preferences = useColumnPreferences(
-    columnPreferences ?? { storageKey: "", defaults: [], max: 0 },
-    hideableIds,
-  );
+  const preferences = useColumnPreferences(columnPreferences, hideableIds);
   const columnVisibility = useMemo<ColumnVisibilityState>(
     () =>
       columnPreferences
@@ -106,8 +119,9 @@ function DataTableView<TData extends RowData>({
     getRowId,
     manualSorting: true,
     enableMultiSort: false,
-    state: { sorting, columnVisibility },
+    state: { sorting, columnVisibility, rowSelection },
     onSortingChange: handleSortingChange,
+    onRowSelectionChange,
     onColumnVisibilityChange: setColumnVisibility,
     getRowCanExpand: () => Boolean(renderExpanded),
   });
@@ -118,7 +132,7 @@ function DataTableView<TData extends RowData>({
     <Card className="overflow-hidden">
       {hasToolbar ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{toolbar}</div>
+          <div className={cn("flex min-w-0 flex-wrap items-center gap-2", wrapToolbar ? "flex-[1_1_auto] xl:flex-[1_1_0%]" : "flex-1")}>{toolbar}</div>
           <div className="flex shrink-0 items-center gap-2 self-start">
             {toolbarEnd}
             {showColumnToggle && columnPreferences ? (
@@ -145,6 +159,7 @@ function DataTableView<TData extends RowData>({
         isPending={isPending}
         onRowClick={onRowClick}
         renderExpanded={renderExpanded}
+        expandOnRowClick={expandOnRowClick}
         emptyMessage={emptyMessage}
         emptyAction={emptyAction}
       />

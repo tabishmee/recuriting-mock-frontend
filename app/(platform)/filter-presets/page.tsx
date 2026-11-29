@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Can } from "@/components/auth/permissions-provider";
 import { PresetGallery } from "@/components/filter-presets/preset-gallery";
 import { PresetStats } from "@/components/filter-presets/preset-stats";
 import { PageHeader } from "@/components/layout/page-header";
@@ -26,11 +27,13 @@ export default async function FilterPresetsPage({ searchParams }: PageProps<"/fi
         title="Filter Presets"
         description="Saved criteria you can reuse. Start a campaign from a preset, or load one into any campaign's criteria."
         actions={
-          <Button asChild variant="primary">
-            <Link href="/filter-presets/new">
-              <Plus /> New preset
-            </Link>
-          </Button>
+          <Can permission="presets.manage">
+            <Button asChild variant="primary">
+              <Link href="/filter-presets/new">
+                <Plus /> New preset
+              </Link>
+            </Button>
+          </Can>
         }
       />
       <PresetStats presets={presets} />

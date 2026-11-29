@@ -8,6 +8,9 @@ export const PASSWORD_RULES = [
   { id: "number", label: "A number", test: (value: string) => /[0-9]/.test(value) },
 ] as const;
 
+export const WRONG_PASSWORD_MESSAGE = "Your current password is incorrect.";
+export const SAME_PASSWORD_MESSAGE = "Choose a password that's different from the current one.";
+
 export const newPasswordSchema = z
   .string()
   .max(128, "Use 128 characters or fewer.")
@@ -38,8 +41,22 @@ export const changePasswordSchema = z
   })
   .refine((values) => values.newPassword !== values.currentPassword, {
     path: ["newPassword"],
-    message: "Choose a password that's different from the current one.",
+    message: SAME_PASSWORD_MESSAGE,
   });
+
+export const forgotPasswordSchema = z.object({ email: loginSchema.shape.email });
+
+/** New password + confirmation, for the invite and reset pages. */
+export const setPasswordSchema = z
+  .object({ password: newPasswordSchema, confirmPassword: z.string().min(1, "Repeat the new password.") })
+  .refine((values) => values.password === values.confirmPassword, { path: ["confirmPassword"], message: "Passwords don't match." });
+
+/** Raw invite / reset tokens: 32 random bytes, base64url. */
+export const authTokenValueSchema = z.string().trim().min(16).max(256).regex(/^[\w-]+$/);
+
+export const tokenPasswordSchema = z.object({ token: authTokenValueSchema, password: newPasswordSchema });
 
 export type LoginValues = z.input<typeof loginSchema>;
 export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+export type ForgotPasswordValues = z.input<typeof forgotPasswordSchema>;
+export type SetPasswordValues = z.infer<typeof setPasswordSchema>;

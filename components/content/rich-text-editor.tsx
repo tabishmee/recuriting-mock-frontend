@@ -14,13 +14,16 @@ type RichTextEditorProps = {
   onFocus?: () => void;
   ref?: Ref<RichTextHandle>;
   invalid?: boolean;
+  /** Shows the content without the toolbar and without editing. */
+  readOnly?: boolean;
   "aria-label": string;
   "aria-describedby"?: string;
 };
 
 /** Tiptap-based rich text field. Emits HTML; exposes `insertText` for merge chips. */
-export function RichTextEditor({ value, onChange, onFocus, ref, invalid, ...aria }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, onFocus, ref, invalid, readOnly = false, ...aria }: RichTextEditorProps) {
   const editor = useEditor({
+    editable: !readOnly,
     extensions: [StarterKit.configure({ heading: false, codeBlock: false, code: false, link: false })],
     content: value,
     immediatelyRender: false,
@@ -45,9 +48,10 @@ export function RichTextEditor({ value, onChange, onFocus, ref, invalid, ...aria
       className={cn(
         "overflow-hidden rounded-lg border bg-surface shadow-card transition-[border-color,box-shadow] duration-150 focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15",
         invalid ? "border-danger" : "border-border",
+        readOnly && "bg-surface-muted",
       )}
     >
-      {editor ? <EditorToolbar editor={editor} /> : <div className="h-9 border-b border-border" />}
+      {readOnly ? null : editor ? <EditorToolbar editor={editor} /> : <div className="h-9 border-b border-border" />}
       <EditorContent editor={editor} />
     </div>
   );

@@ -8,7 +8,8 @@ import { listRecruitingCampaigns } from "./campaigns";
 import { listFilterPresets } from "./filter-presets";
 import { listSearchBoxes } from "./search-boxes";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { getFilterableFields, getGeneralSettings, listUsers } from "./settings";
+import { getFilterableFields, getGeneralSettings } from "./settings";
+import { listUserOptions } from "./users";
 
 /** Everything the campaign wizard needs, loaded in parallel. Pass the id when editing. */
 export async function getWizardData(campaignId?: string) {
@@ -17,7 +18,7 @@ export async function getWizardData(campaignId?: string) {
     listSearchBoxes(),
     listFilterPresets(),
     getContentOptions(),
-    listUsers(),
+    listUserOptions(),
     getGeneralSettings(),
     listRecruitingCampaigns(campaignId),
   ]);
@@ -27,6 +28,7 @@ export async function getWizardData(campaignId?: string) {
     presets,
     recruitingCampaigns,
     content,
+    // Viewers can't run campaigns, so they aren't offered as owners.
     owners: users.filter((user) => user.role !== "viewer").map(({ id, name }) => ({ id, name })),
     threshold: settings.strongMatchThreshold,
   };
@@ -49,8 +51,8 @@ export async function getNewCampaignDefaults(preset?: FilterPreset | null): Prom
     ...DEFAULT_MATCHING_OPTIONS,
     description: preset?.description ?? "",
     templateId: "",
-    questionSetId: "",
     dripSequenceId: "",
+    emailMode: "single",
     criteria: preset ? cloneWithNewIds(preset.criteria) : {
       id: "root",
       kind: "group",
@@ -71,9 +73,10 @@ export async function getNewCampaignDefaults(preset?: FilterPreset | null): Prom
 
 export function toFormValues(campaign: Campaign): CampaignFormValues {
   const { name, type, ownerId, startDate, endDate, targetCount, strongThreshold, description } = campaign;
-  const { templateId, questionSetId, dripSequenceId, criteria, includeMissingFields, excludeRecruited } = campaign;
+  const { templateId, dripSequenceId, criteria, includeMissingFields, excludeRecruited } = campaign;
   return {
     name, type, ownerId, startDate, endDate, targetCount, strongThreshold, description,
-    templateId, questionSetId, dripSequenceId, criteria, includeMissingFields, excludeRecruited,
+    templateId, dripSequenceId, criteria, includeMissingFields, excludeRecruited,
+    emailMode: dripSequenceId ? "sequence" : "single",
   };
 }

@@ -2,6 +2,30 @@ import { z } from "zod";
 
 const text = z.string().nullable();
 
+const count = z.number().catch(0);
+
+/** What one Zoho table contributed to a run. Unknown keys are ignored; write counts are missing on previews. */
+export const syncTableDetailSchema = z.object({
+  label: z.string(),
+  fetched: count,
+  /** Clean rows after placeholders and duplicates were folded away. */
+  rows: count,
+  /** Zoho placeholder rows for profiles with no records. */
+  empty: count,
+  duplicates: count,
+  /** Flagged values per database column. */
+  issues: z.record(z.string(), z.number()).catch({}),
+  issueSamples: z
+    .array(z.object({ profileId: z.string(), column: z.string(), raw: z.string(), problem: z.string() }))
+    .catch([]),
+  created: z.number().optional(),
+  updated: z.number().optional(),
+  unchanged: z.number().optional(),
+  deleted: z.number().optional(),
+  /** Profile ids on related rows that match no profile. */
+  orphans: z.array(z.string()).catch([]),
+});
+
 export const syncRunSchema = z.object({
   id: z.string(),
   status: z.enum(["running", "succeeded", "failed"]),
@@ -21,6 +45,11 @@ export const syncRunSchema = z.object({
   deleted: z.number(),
   invalidValues: z.number(),
   error: text,
+  /** Per-table breakdown, keyed by database table; older runs have none. */
+  details: z
+    .object({ tables: z.record(z.string(), syncTableDetailSchema) })
+    .nullish()
+    .catch(null),
 });
 
 /** Same rules as the API; used by the schedule form before saving. */

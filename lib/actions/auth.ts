@@ -1,77 +1,148 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { ACCOUNT_PATH, HOME_PATH, SIGN_IN_LOCKOUT_MINUTES } from "@/config/auth";
-import { getCurrentUser, requireAdmin } from "@/lib/auth/current-user";
-import { clearFailedSignIns, isLockedOut, recordFailedSignIn } from "@/lib/auth/rate-limit";
+import { HOME_PATH } from "@/config/auth";
+import { ApiError } from "@/lib/api/client";
+import { authApi } from "@/lib/api/users";
+import { clientIpFrom } from "@/lib/auth/client-ip";
+import { actorOf, authorize } from "@/lib/auth/current-user";
+import { safeNextPath } from "@/lib/auth/next-path";
 import { endSession, startSession } from "@/lib/auth/session";
-import { authenticate, changePassword, findUserById, issueTemporaryPassword } from "@/lib/data/auth";
-import { changePasswordSchema, loginActionSchema } from "@/lib/schemas/auth";
-import type { ActionResult } from "@/lib/types";
-import { fail, invalidateAll, ok, parseInput } from "./helpers";
+import {
+  changePasswordSchema,
+  forgotPasswordSchema,
+  loginActionSchema,
+  SAME_PASSWORD_MESSAGE,
+  tokenPasswordSchema,
+  WRONG_PASSWORD_MESSAGE,
+} from "@/lib/schemas/auth";
+import { avatarColorSchema, profileNameSchema } from "@/lib/schemas/users";
+import type { ActionResult, User, UserEvent } from "@/lib/types";
+import { listMyActivityPage } from "@/lib/data/users";
+import { apiFailure, callApi, fail, invalidateAll, ok, parseInput } from "./helpers";
 
 const INVALID_CREDENTIALS = "That email and password don't match. Check them and try again.";
+const UNAVAILABLE = "Sign-in isn't available right now. Try again in a moment.";
 
-/** Only same-site paths are allowed as a post-sign-in destination (no open redirects). */
-function safeNextPath(next: string | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\") || next.startsWith("/login")) {
-    return HOME_PATH;
-  }
-  return next;
+// The person's own account stays usable while they still have the default password.
+const OWN_ACCOUNT = { allowDefaultPassword: true } as const;
+
+const clientIp = async () => clientIpFrom(await headers());
+
+/** Locked, revoked and rate-limited come with the backend's own message; a bad pair always gets the generic one. */
+function signInError(error: unknown): string {
+  if (!(error instanceof ApiError)) throw error;
+  if (error.code === "invalid_credentials") return INVALID_CREDENTIALS;
+  // A setup problem (e.g. the migration isn't applied) says what to fix, but only in development.
+  if (error.code === "not_configured" && process.env.NODE_ENV !== "production") return error.message;
+  if (error.status >= 500 || error.code === "unauthorized" || error.code === "not_configured") return UNAVAILABLE;
+  if (error.status >= 400) return error.message;
+  throw error;
 }
 
 export async function loginAction(input: z.input<typeof loginActionSchema>): Promise<ActionResult<{ redirectTo: string }>> {
   const parsed = parseInput(loginActionSchema, input);
   if (!parsed.success) return fail(parsed.error);
   const { email, password, next } = parsed.data;
-
-  if (isLockedOut(email)) {
-    return fail(`Too many failed attempts. Try again in ${SIGN_IN_LOCKOUT_MINUTES} minutes or ask an administrator.`);
+  try {
+    const { user, sessionVersion } = await authApi.signIn({ email, password, ip: await clientIp() });
+    await startSession(user.id, sessionVersion);
+  } catch (error) {
+    return fail(signInError(error));
   }
-  const result = await authenticate(email, password);
-  if (!result) {
-    recordFailedSignIn(email);
-    return fail(INVALID_CREDENTIALS);
-  }
-
-  clearFailedSignIns(email);
-  await startSession(result.user, result.credential.mustChange);
-  return ok({ redirectTo: result.credential.mustChange ? `${ACCOUNT_PATH}?required=1` : safeNextPath(next) });
+  return ok({ redirectTo: safeNextPath(next) });
 }
 
 export async function logoutAction(): Promise<void> {
   await endSession();
-  redirect("/login");
+  redirect("/login?reason=signed-out");
+}
+
+/** Always answers the same way, so it never reveals who is on the team. */
+export async function forgotPasswordAction(input: z.input<typeof forgotPasswordSchema>): Promise<ActionResult<{ email: string }>> {
+  const parsed = parseInput(forgotPasswordSchema, input);
+  if (!parsed.success) return fail(parsed.error);
+  const ip = await clientIp();
+  const result = await callApi(() => authApi.forgotPassword({ email: parsed.data.email, ip }));
+  return result.ok ? ok({ email: parsed.data.email }) : result;
+}
+
+export async function resetPasswordAction(input: z.input<typeof tokenPasswordSchema>): Promise<ActionResult<null>> {
+  const parsed = parseInput(tokenPasswordSchema, input);
+  if (!parsed.success) return fail(parsed.error);
+  const result = await callApi(() => authApi.resetPassword(parsed.data));
+  return result.ok ? ok(null) : result;
+}
+
+/** Sets the invited person's password and signs them in. */
+export async function acceptInviteAction(input: z.input<typeof tokenPasswordSchema>): Promise<ActionResult<{ redirectTo: string }>> {
+  const parsed = parseInput(tokenPasswordSchema, input);
+  if (!parsed.success) return fail(parsed.error);
+  const result = await callApi(() => authApi.acceptInvite(parsed.data));
+  if (!result.ok) return result;
+  await startSession(result.data.user.id, result.data.sessionVersion);
+  return ok({ redirectTo: HOME_PATH });
 }
 
 export async function changePasswordAction(input: z.input<typeof changePasswordSchema>): Promise<ActionResult> {
   const parsed = parseInput(changePasswordSchema, input);
   if (!parsed.success) return fail(parsed.error);
-  const user = await getCurrentUser();
-  const error = await changePassword(user.id, parsed.data.currentPassword, parsed.data.newPassword);
-  if (error) return fail(error);
-  // Re-issue the session so the "must change password" gate opens immediately.
-  await startSession(user, false);
+  const auth = await authorize(undefined, OWN_ACCOUNT);
+  if (!auth.ok) return auth;
+  const { currentPassword, newPassword } = parsed.data;
+  try {
+    const { sessionVersion } = await authApi.changePassword(actorOf(auth.user), { currentPassword, newPassword });
+    // Every other session ends with the new version; this one carries on with a fresh cookie.
+    await startSession(auth.user.id, sessionVersion);
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "wrong_password") return fail(WRONG_PASSWORD_MESSAGE);
+    if (error instanceof ApiError && error.code === "same_password") return fail(SAME_PASSWORD_MESSAGE);
+    return apiFailure(error);
+  }
   invalidateAll();
   return ok(undefined);
 }
 
-const resetSchema = z.object({ userId: z.string().min(1) });
+const profileSchema = z
+  .object({ name: profileNameSchema.shape.name.optional(), avatarColor: avatarColorSchema.optional() })
+  .refine((values) => values.name !== undefined || values.avatarColor !== undefined, "Nothing to update.");
 
-/** Admin only: sets a new temporary password for someone and returns it once to share. */
-export async function resetUserPasswordAction(
-  input: z.input<typeof resetSchema>,
-): Promise<ActionResult<{ temporaryPassword: string; email: string }>> {
-  const parsed = parseInput(resetSchema, input);
+/** The signed-in person's own name and avatar colour. */
+export async function updateProfileAction(input: z.input<typeof profileSchema>): Promise<ActionResult<User>> {
+  const parsed = parseInput(profileSchema, input);
   if (!parsed.success) return fail(parsed.error);
-  const admin = await requireAdmin();
-  if (!admin) return fail("Only administrators can reset passwords.");
-  if (admin.id === parsed.data.userId) return fail("Change your own password from the Account page.");
-  const user = await findUserById(parsed.data.userId);
-  if (!user) return fail("That user no longer exists.");
-  const temporaryPassword = await issueTemporaryPassword(user.id);
-  // No refresh here: the dialog refreshes the team list when it closes, so the
-  // page doesn't re-render underneath it mid-animation.
-  return ok({ temporaryPassword, email: user.email });
+  const auth = await authorize(undefined, OWN_ACCOUNT);
+  if (!auth.ok) return auth;
+  const result = await callApi(() => authApi.updateProfile(actorOf(auth.user), parsed.data));
+  if (result.ok) invalidateAll();
+  return result;
+}
+
+/** Ends every other session (other browsers, devices) and keeps this one signed in. */
+export async function signOutOtherDevicesAction(): Promise<ActionResult> {
+  const auth = await authorize(undefined, OWN_ACCOUNT);
+  if (!auth.ok) return auth;
+  const result = await callApi(() => authApi.signOutEverywhere(actorOf(auth.user)));
+  if (!result.ok) return result;
+  await startSession(auth.user.id, result.data.sessionVersion);
+  invalidateAll();
+  return ok(undefined);
+}
+
+const activityPageSchema = z.object({
+  kind: z.enum(["all", "sign_ins"]),
+  before: z.string().trim().min(1).max(120).optional(),
+});
+
+/** A page of the signed-in person's own history for the "view all" dialog (sign-ins only, or everything). */
+export async function loadMyActivityAction(
+  input: z.input<typeof activityPageSchema>,
+): Promise<ActionResult<{ events: UserEvent[]; nextBefore: string | null }>> {
+  const parsed = parseInput(activityPageSchema, input);
+  if (!parsed.success) return fail(parsed.error);
+  const auth = await authorize();
+  if (!auth.ok) return auth;
+  return callApi(() => listMyActivityPage({ ...parsed.data, limit: 25 }));
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { campaignTypeOptions } from "@/config/campaign-types";
 import { CAMPAIGN_STATUSES } from "@/config/constants";
+import { useCan } from "@/components/auth/permissions-provider";
 import { DataTable } from "@/components/data-table/data-table";
 import { FacetFilter, ResetFilters } from "@/components/data-table/facet-filter";
 import { ViewToggle } from "@/components/display/view-toggle";
@@ -20,8 +21,9 @@ const STATUS_OPTIONS = toOptions(CAMPAIGN_STATUSES);
 
 export function CampaignsTable({ page, sort }: { page: Page<CampaignListItem>; sort: SortParam }) {
   const router = useRouter();
+  const canManage = useCan("campaigns.manage");
   const { visible, askDelete, dialog } = useDeleteCampaign(page.rows);
-  const columns = useMemo(() => createCampaignColumns(askDelete), [askDelete]);
+  const columns = useMemo(() => createCampaignColumns(askDelete, canManage), [askDelete, canManage]);
   return (
     <>
       <DataTable
@@ -37,9 +39,11 @@ export function CampaignsTable({ page, sort }: { page: Page<CampaignListItem>; s
         emptyMessage="No campaigns match these filters."
         toolbarEnd={<ViewToggle value="table" />}
         emptyAction={
-          <Button asChild variant="primary" size="sm">
-            <Link href="/campaigns/new">New campaign</Link>
-          </Button>
+          canManage ? (
+            <Button asChild variant="primary" size="sm">
+              <Link href="/campaigns/new">New campaign</Link>
+            </Button>
+          ) : undefined
         }
         toolbar={
           <>

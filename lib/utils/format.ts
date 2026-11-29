@@ -16,6 +16,15 @@ export function formatDateTime(value: string | null): string {
   return `${dateFormat.format(date)} · ${timeFormat.format(date)} UTC`;
 }
 
+const shortDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+/** "Nov 27 · 20:05" (UTC), for dense tables. */
+export function formatShortDateTime(value: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  return `${shortDateFormat.format(date)} · ${timeFormat.format(date)}`;
+}
+
 /** "2 hours ago", relative to now unless another moment is given. */
 export function formatRelative(value: string | null, from: Date = realNow()): string {
   return value ? formatDistanceStrict(new Date(value), from, { addSuffix: true }) : "Never";

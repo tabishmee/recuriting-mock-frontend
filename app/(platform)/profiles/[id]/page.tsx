@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { ProfileDetail } from "@/components/profiles/profile-detail";
-import { getProfile } from "@/lib/data/profiles";
+import { getProfileTitle } from "@/lib/data/profiles";
 
 export async function generateMetadata({ params }: PageProps<"/profiles/[id]">): Promise<Metadata> {
-  const profile = await getProfile((await params).id).catch(() => null);
-  return { title: profile?.name ?? "Profile" };
+  return { title: await getProfileTitle((await params).id) };
 }
 
 export default async function ProfileDetailPage({ params }: PageProps<"/profiles/[id]">) {

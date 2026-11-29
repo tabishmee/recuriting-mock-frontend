@@ -57,24 +57,37 @@ export const DEFAULT_MATCHING_OPTIONS: z.infer<typeof campaignMatchingSchema> = 
   excludeRecruited: { mode: "off", campaignIds: [] },
 };
 
-/** Step 3 of the wizard. Sending isn't built yet; this only stores the selection. */
+/** Step 3 of the wizard. An empty `dripSequenceId` means "one email": the template is sent once, with no follow-ups. */
 export const campaignContentSchema = z.object({
-  templateId: z.string().min(1, "Choose an email template."),
-  questionSetId: z.string().min(1, "Choose a question set."),
-  dripSequenceId: z.string().min(1, "Choose a drip sequence."),
+  templateId: z.string(),
+  dripSequenceId: z.string(),
 });
+
+/** How the campaign emails people (form only; saved as whether `dripSequenceId` is set). */
+export const EMAIL_MODES = ["single", "sequence"] as const;
 
 const campaignDatesSchema = campaignDetailsSchema.pick({ startDate: true, endDate: true });
 
 export const campaignFormSchema = campaignDetailsSchema
   .extend(campaignContentSchema.shape)
   .extend(campaignMatchingSchema.shape)
-  .extend({ criteria: criteriaSchema })
+  .extend({ criteria: criteriaSchema, emailMode: z.enum(EMAIL_MODES) })
   .refine((value) => value.endDate >= value.startDate, {
     path: ["endDate"],
     message: "End date must be on or after the start date.",
     // Run even while other steps (e.g. criteria) are still incomplete.
     when: (payload) => campaignDatesSchema.safeParse(payload.value).success,
+  })
+  // One email needs a template; a sequence needs a sequence (its steps bring their own templates).
+  .refine((value) => value.emailMode !== "single" || value.templateId.length > 0, {
+    path: ["templateId"],
+    message: "Choose an email template.",
+    when: () => true,
+  })
+  .refine((value) => value.emailMode !== "sequence" || value.dripSequenceId.length > 0, {
+    path: ["dripSequenceId"],
+    message: "Choose an email sequence.",
+    when: () => true,
   });
 
 export const campaignSchema = campaignDetailsSchema

@@ -6,6 +6,7 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { CriteriaRule, FieldDefinition, RuleValue } from "@/lib/types";
 import { toOptions } from "@/lib/utils/enum";
+import { DatePicker } from "@/components/ui/date-picker";
 
 type ValueInputProps = {
   rule: CriteriaRule;
@@ -52,13 +53,7 @@ export function ValueInput({ rule, field, onChange, invalid }: ValueInputProps) 
       );
     case "date":
       return (
-        <Input
-          type="date"
-          aria-label={label}
-          aria-invalid={invalid || undefined}
-          value={value.value}
-          onChange={(event) => onChange({ kind: "date", value: event.target.value })}
-        />
+        <DatePicker aria-label={label} aria-invalid={invalid || undefined} value={value.value} onChange={(next) => onChange({ kind: "date", value: next })} />
       );
     case "list":
       return field?.options?.length ? (

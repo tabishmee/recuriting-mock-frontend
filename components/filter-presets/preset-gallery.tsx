@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { useCan } from "@/components/auth/permissions-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -57,6 +58,8 @@ type PresetGalleryProps = {
 
 /** Searchable, sortable grid of preset cards. */
 export function PresetGallery({ presets, fields, searchBoxes, highlightId }: PresetGalleryProps) {
+  const canManage = useCan("presets.manage");
+  const canUse = useCan("campaigns.manage");
   const [query, setQuery] = useState("");
   const [usage, setUsage] = useState<Usage>("all");
   const [sort, setSort] = useState<SortKey>("recent");
@@ -103,11 +106,13 @@ export function PresetGallery({ presets, fields, searchBoxes, highlightId }: Pre
         <p className="mt-1 max-w-sm text-sm text-ink-muted">
           Save criteria you use often, like “Active roofers in TX”, and start any campaign from them in one click.
         </p>
-        <Button asChild variant="primary" className="mt-5">
-          <Link href="/filter-presets/new">
-            <Plus /> Create your first preset
-          </Link>
-        </Button>
+        {canManage ? (
+          <Button asChild variant="primary" className="mt-5">
+            <Link href="/filter-presets/new">
+              <Plus /> Create your first preset
+            </Link>
+          </Button>
+        ) : null}
       </div>
     );
   }
@@ -171,6 +176,8 @@ export function PresetGallery({ presets, fields, searchBoxes, highlightId }: Pre
                   highlighted={preset.id === highlightId}
                   onDuplicate={() => duplicate(preset)}
                   onDelete={() => setDeleting(preset)}
+                  canManage={canManage}
+                  canUse={canUse}
                 />
               </motion.li>
             ))}

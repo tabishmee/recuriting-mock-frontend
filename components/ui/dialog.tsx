@@ -32,7 +32,8 @@ export function DialogContent({
       <DialogPrimitive.Overlay className={overlayClassName} />
       <DialogPrimitive.Content
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg border border-border bg-surface shadow-pop outline-none will-change-transform data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in",
+          // Centered by layout (inset-0 + m-auto), not a -50% transform: a transform at a half pixel blurs the text.
+          "fixed inset-0 z-50 m-auto flex h-fit max-h-[85vh] w-[calc(100vw-2rem)] max-w-lg flex-col rounded-lg border border-border bg-surface shadow-pop outline-none data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in",
           className,
         )}
         {...props}

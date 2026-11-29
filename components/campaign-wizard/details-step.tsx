@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import type { CampaignFormValues } from "@/lib/types";
 import type { WizardData } from "./wizard-config";
+import { DatePicker } from "@/components/ui/date-picker";
 
 export function DetailsStep({ owners, threshold }: Pick<WizardData, "owners" | "threshold">) {
   const { register, control, formState } = useFormContext<CampaignFormValues>();
@@ -49,10 +50,14 @@ export function DetailsStep({ owners, threshold }: Pick<WizardData, "owners" | "
         )}
       </Field>
       <Field id="startDate" label="Start date" error={errors.startDate?.message}>
-        {(aria) => <Input {...aria} type="date" {...register("startDate")} />}
+        {(aria) => (
+          <Controller control={control} name="startDate" render={({ field }) => <DatePicker {...aria} value={field.value ?? ""} onChange={field.onChange} />} />
+        )}
       </Field>
       <Field id="endDate" label="End date" error={errors.endDate?.message}>
-        {(aria) => <Input {...aria} type="date" {...register("endDate")} />}
+        {(aria) => (
+          <Controller control={control} name="endDate" render={({ field }) => <DatePicker {...aria} value={field.value ?? ""} onChange={field.onChange} />} />
+        )}
       </Field>
       <Field
         id="targetCount"

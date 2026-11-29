@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DEFAULT_PAGE_SIZE } from "@/config/constants";
+import { Can } from "@/components/auth/permissions-provider";
 import { CampaignsBoard } from "@/components/campaigns/campaigns-board";
 import { CampaignsTable } from "@/components/campaigns/campaigns-table";
 import { ViewToggle } from "@/components/display/view-toggle";
@@ -33,11 +34,13 @@ export default async function CampaignsPage({ searchParams }: PageProps<"/campai
         actions={
           <>
             {view === "board" ? <ViewToggle value="board" /> : null}
-            <Button asChild variant="primary">
-              <Link href="/campaigns/new">
-                <Plus /> New campaign
-              </Link>
-            </Button>
+            <Can permission="campaigns.manage">
+              <Button asChild variant="primary">
+                <Link href="/campaigns/new">
+                  <Plus /> New campaign
+                </Link>
+              </Button>
+            </Can>
           </>
         }
       />

@@ -14,6 +14,7 @@ type DataTableBodyProps<TData extends RowData> = {
   isPending: boolean;
   onRowClick?: (row: TData) => void;
   renderExpanded?: (row: TData) => ReactNode;
+  expandOnRowClick?: boolean;
   emptyMessage: string;
   emptyAction?: ReactNode;
 };
@@ -29,6 +30,7 @@ export function DataTableBody<TData extends RowData>({
   isPending,
   onRowClick,
   renderExpanded,
+  expandOnRowClick = false,
   emptyMessage,
   emptyAction,
 }: DataTableBodyProps<TData>) {
@@ -67,12 +69,14 @@ export function DataTableBody<TData extends RowData>({
           ) : null}
           {rows.map((row) => {
             const expanded = row.getIsExpanded();
+            const toggles = expandOnRowClick && Boolean(renderExpanded);
+            const handleClick = onRowClick ?? (toggles ? () => row.toggleExpanded() : undefined);
             return (
               <Fragment key={row.id}>
                 <TableRow
-                  data-state={expanded ? "selected" : undefined}
-                  onClick={onRowClick ? (event) => !isFromControl(event) && onRowClick(row.original) : undefined}
-                  className={cn("group/row hover:bg-surface-muted", onRowClick && "cursor-pointer")}
+                  data-state={expanded || row.getIsSelected() ? "selected" : undefined}
+                  onClick={handleClick ? (event) => !isFromControl(event) && handleClick(row.original) : undefined}
+                  className={cn("group/row hover:bg-surface-muted", handleClick && "cursor-pointer")}
                 >
                   {row.getVisibleCells().map((cell) => {
                     const meta = cell.column.columnDef.meta;

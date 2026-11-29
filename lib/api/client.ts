@@ -19,9 +19,13 @@ export type ResponseInterceptor = (response: Response, request: ApiRequest) => R
 export type QueryValue = string | number | boolean | readonly string[] | null | undefined;
 export type Query = Record<string, QueryValue>;
 
-type RequestOptions<T> = { query?: Query; schema: z.ZodType<T>; signal?: AbortSignal };
+/** `headers` are per call (e.g. who is acting); interceptors can still add or override. */
+type RequestOptions<T> = { query?: Query; schema: z.ZodType<T>; signal?: AbortSignal; headers?: HeadersInit };
 type BodyOptions<T> = RequestOptions<T> & { body: unknown };
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+/** Invite and reset tokens travel in paths (`/auth/tokens/<token>`); this keeps them out of logs and error messages. */
+export const redactPath = (pathname: string) => pathname.replace(/\/(tokens|invite|reset-password)\/(?!(?:accept|resend)(?:\/|$))[^/]+/g, "/$1/***");
 
 /** Lists become comma-separated; empty values are left out. */
 export function buildUrl(baseUrl: string, path: string, query: Query = {}): URL {
@@ -43,7 +47,7 @@ async function toApiError(response: Response): Promise<ApiError> {
 
 function toNetworkError(error: unknown, url: URL): ApiError {
   if (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError")) {
-    return new ApiError(504, "timeout", `The API did not respond in time (${url.pathname})`);
+    return new ApiError(504, "timeout", `The API did not respond in time (${redactPath(url.pathname)})`);
   }
   return new ApiError(503, "unreachable", `The API is unreachable (${url.origin})`);
 }
@@ -53,8 +57,9 @@ export function createApiClient({ baseUrl, fetcher = fetch }: { baseUrl: string;
   const requestInterceptors: RequestInterceptor[] = [];
   const responseInterceptors: ResponseInterceptor[] = [];
 
-  async function request<T>(method: Method, path: string, { query, schema, signal, body }: RequestOptions<T> & { body?: unknown }): Promise<T> {
-    const headers = new Headers({ Accept: "application/json" });
+  async function request<T>(method: Method, path: string, { query, schema, signal, body, headers: extra }: RequestOptions<T> & { body?: unknown }): Promise<T> {
+    const headers = new Headers(extra);
+    headers.set("Accept", "application/json");
     if (body !== undefined) headers.set("Content-Type", "application/json");
     let request: ApiRequest = {
       url: buildUrl(baseUrl, path, query),
@@ -74,7 +79,7 @@ export function createApiClient({ baseUrl, fetcher = fetch }: { baseUrl: string;
     // 204 No Content (e.g. a delete) has no body to read.
     const payload: unknown = response.status === 204 ? undefined : await response.json();
     const parsed = schema.safeParse(payload);
-    if (!parsed.success) throw new ApiError(502, "invalid_response", `Unexpected response from ${request.url.pathname}`, parsed.error.issues);
+    if (!parsed.success) throw new ApiError(502, "invalid_response", `Unexpected response from ${redactPath(request.url.pathname)}`, parsed.error.issues);
     return parsed.data;
   }
 

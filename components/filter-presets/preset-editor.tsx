@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Info, Loader2, Save } from "lucide-react";
+import { Info, Save } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -149,8 +149,8 @@ export function PresetEditor(props: PresetEditorProps) {
         <Button asChild variant="ghost">
           <Link href="/filter-presets">Cancel</Link>
         </Button>
-        <Button type="submit" variant="primary" disabled={saving}>
-          {saving ? <Loader2 className="animate-spin" /> : <Save />}
+        <Button type="submit" variant="primary" loading={saving}>
+          <Save />
           {presetId ? "Save changes" : "Create preset"}
         </Button>
       </div>

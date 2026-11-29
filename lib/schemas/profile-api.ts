@@ -9,69 +9,72 @@ const dataIssues = z
   .array(z.string())
   .transform((values) => values.flatMap((value) => (dataIssueSchema.safeParse(value).success ? [dataIssueSchema.parse(value)] : [])));
 
-/** The fields shared by list items and the detail view. */
-const profileSummarySchema = z.object({
+const num = z.number().nullable();
+const bool = z.boolean().nullable();
+
+/** A value that failed cleaning during the sync; the raw text from Zoho is kept. */
+const flaggedSchema = z.object({ field: z.string(), label: z.string(), raw: z.string(), problem: z.string() });
+
+/** Every related row carries its id, how many identical rows Zoho had, and its flagged values. */
+const related = <T extends z.ZodRawShape>(shape: T) =>
+  z.array(z.object({ id: z.string(), copies: z.number(), flagged: z.array(flaggedSchema), ...shape }));
+
+export const personRowSchema = {
+  name: text, firstName: text, lastName: text, email: text, phone: text, role: text,
+  bgcCompany: text, bgcStatus: text, bgcResults: text, bgcAdjudicationCode: num, bgcPackages: list,
+  bgcOrderedOn: text, bgcCompletedOn: text, bgcExpiresOn: text,
+};
+
+/** Dates are YYYY-MM-DD strings; numbers and booleans keep their types. */
+export const profileFieldValueSchema = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]).nullable();
+
+export const profileDetailSchema = z.object({
   id: z.string(),
   name: z.string(),
+  status: text,
   legalName: text,
   dba: text,
-  status: text,
   city: text,
   state: text,
   country: text,
   initialClient: text,
-  activeClients: list,
-  services: list,
   email: text,
   phone: text,
-  employees: text,
-  yearFounded: text,
+  website: text,
   dataIssues,
-  modifiedAt: text,
-});
-
-const clientStatus = z.object({ client: z.string(), status: z.string() });
-
-export const profileDetailSchema = profileSummarySchema.omit({ services: true }).extend({
+  /** Quick service groups (GC, Roofing, ...). */
+  services: list,
+  /** Every profile field, keyed like the column catalog. */
+  values: z.record(z.string(), profileFieldValueSchema),
+  /** The profile fields grouped for display, in order. */
+  sections: z.array(z.object({ title: z.string(), fields: z.array(z.object({ key: z.string(), label: z.string(), type: z.string() })) })),
+  flagged: z.array(flaggedSchema),
+  counts: z.record(z.string(), z.number()),
+  personnel: related(personRowSchema),
+  licenses: related({
+    licenseType: text, state: text, status: text, licenseNumber: text, holderName: text, servicesCovered: list,
+    expiresOn: text, verifiedOn: text, uploadedOn: text, uploadFile: text, verificationUrl: text, notes: text,
+  }),
+  certifications: related({
+    certType: text, issuingEntity: text, compliance: text, status: text, certNumber: text, holderName: text,
+    expiresOn: text, verifiedOn: text, uploadFile: text, verificationFile: text, verificationUrl: text, notes: text,
+  }),
+  clientSections: related({
+    program: text, prequalManaged: bool, uniqueId: text, complianceStatus: text, complianceIssues: list, complianceIssueCount: num,
+    serviceCategories: list, vendorType: text, pocName: text, pocEmail: text, pocPhone: text, altPocName: text, altPocEmail: text, altPocPhone: text,
+  }),
+  fortifiedPersonnel: related({
+    name: text, email: text, phone: text, designationType: text, expertiseTypes: text, activationStatus: text, agreementStatus: text,
+    agreementCompletedOn: text, agreementFile: text, examCompletedOn: text, examPendingOn: text, providerId: text, uniqueId: text,
+    prequalManaged: bool, notes: text,
+  }),
+  coiRequests: related({ certHolder: text, coverageTypes: list, expiresOn: text, agentEmail: text, status: text, summaryReport: text }),
+  icuUploads: related({
+    certHolder: text, certHolderEntered: text, coverageTypes: list, coverageTypesEntered: text, agencyName: text,
+    agentEmail: text, agentPhone: text, needsReview: bool, uploadedOn: text,
+  }),
+  updatedAt: z.string(),
   syncedAt: z.string(),
-  company: z.object({
-    legalName: text,
-    dba: text,
-    profileGroup: text,
-    website: text,
-    yearFounded: text,
-    yearsInBusiness: z.number().nullable(),
-    employees: text,
-  }),
-  location: z.object({ address: text, city: text, state: text, zip: text, country: text, stateByZip: text, countyByZip: text }),
-  contact: z.object({ pocName: text, phone: text, email: text }),
-  owners: z.array(z.object({ name: text, phone: text, email: text, bgcProfileId: text })),
-  services: z.object({ offered: list, performed: list, emergencyServices: text }),
-  clients: z.object({
-    initialClient: text,
-    active: list,
-    additionalPrograms: list,
-    compliance: z.array(clientStatus),
-    insurance: z.array(clientStatus),
-  }),
-  compliance: z.object({ backgroundCheckLevel: text, financialScreenStatus: text, certifications: list, licenses: list }),
-  insurance: z.object({
-    alLimits: text,
-    glLimits: text,
-    ulLimits: text,
-    wcElLimits: text,
-    cplExpDate: text,
-    cplExpired: z.boolean(),
-  }),
-  technology: z.object({ xactimateAddress: text, symbilityId: text, micaId: text, usesMica: text, platforms: list }),
-  manufacturers: z.object({
-    gafUniqueId: text,
-    gafMasterElite: text,
-    owensCorningUniqueId: text,
-    owensCorningPlatinumPreferred: text,
-    contractorConnectionUniqueId: text,
-  }),
-  recruiting: z.object({ areasOfNeed: list, notInterestedIn: list }),
 });
 
 const facet = z.array(z.object({ value: z.string(), count: z.number() }));
@@ -79,7 +82,7 @@ const facet = z.array(z.object({ value: z.string(), count: z.number() }));
 export const profileFilterOptionsSchema = z.object({
   /** Profiles (one per company). */
   total: z.number(),
-  /** Report rows (one per owner). */
+  /** Rows across all 8 synced tables. */
   totalRows: z.number(),
   status: facet,
   state: facet,
@@ -98,7 +101,7 @@ export const paginatedSchema = <T extends z.ZodType>(item: T) =>
 
 export const dataSchema = <T extends z.ZodType>(item: T) => z.object({ data: item });
 
-/** A list row: derived values plus every report column, keyed like the column catalog. */
+/** A list row: derived values plus the requested columns, keyed like the column catalog. */
 export const profileRowSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -112,7 +115,7 @@ export const profileColumnSchema = z.object({
   key: z.string(),
   label: z.string(),
   section: z.string(),
-  kind: z.enum(["text", "facet", "date"]),
+  kind: z.enum(["text", "facet", "date", "number"]),
   sortable: z.boolean(),
   filterable: z.boolean(),
 });

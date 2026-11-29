@@ -1,5 +1,6 @@
 import type { CriteriaGroup, CriteriaNode, CriteriaRule, Importance } from "@/lib/types";
 import type { Outcome } from "./types";
+import { shortId } from "@/lib/utils/id";
 
 /** All rules in the tree, depth first. */
 export function flattenRules(node: CriteriaNode): CriteriaRule[] {
@@ -42,7 +43,7 @@ export function resolveNode(node: CriteriaNode, ruleOutcomes: Record<string, Out
 
 /** Deep copy with fresh ids, so a duplicate or a loaded preset never collides. */
 export function cloneWithNewIds<T extends CriteriaNode>(node: T): T {
-  const id = `${node.kind === "rule" ? "r" : "g"}-${crypto.randomUUID().slice(0, 8)}`;
+  const id = shortId(node.kind === "rule" ? "r" : "g");
   if (node.kind === "rule") return { ...node, id };
   return { ...node, id, children: node.children.map(cloneWithNewIds) };
 }

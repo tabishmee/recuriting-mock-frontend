@@ -2,6 +2,7 @@ import { Pencil } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Can } from "@/components/auth/permissions-provider";
 import { CriteriaReadonly } from "@/components/campaigns/criteria-readonly";
 import { MatchingOptionsSummary } from "@/components/campaigns/matching-options-summary";
 import { LogicSentence } from "@/components/criteria-builder/logic-sentence";
@@ -39,11 +40,13 @@ export default async function CampaignCriteriaPage({ params }: PageProps<"/campa
               {required} Required and {rules.length - required} Preferred criteria.
             </CardDescription>
           </div>
-          <Button asChild variant="secondary" size="sm">
-            <Link href={`/campaigns/${id}/edit?step=criteria`}>
-              <Pencil /> Edit criteria
-            </Link>
-          </Button>
+          <Can permission="campaigns.manage">
+            <Button asChild variant="secondary" size="sm">
+              <Link href={`/campaigns/${id}/edit?step=criteria`}>
+                <Pencil /> Edit criteria
+              </Link>
+            </Button>
+          </Can>
         </CardHeader>
         <CardContent>
           <CriteriaReadonly node={campaign.criteria} context={buildDescribeContext(fields, searchBoxes)} />

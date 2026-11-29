@@ -7,57 +7,51 @@ import { columnHelper, type DataTableColumn } from "@/components/data-table/feat
 import { DataIssueChips } from "@/components/status/data-issue-chips";
 import { ProfileStatusBadge } from "@/components/status/status-badges";
 import { Badge } from "@/components/ui/badge";
+import { PROFILE_NAME_COLUMN } from "@/config/profile-columns";
 import type { ProfileColumn, ProfileRow } from "@/lib/types";
 import { formatDate } from "@/lib/utils/format";
+import { formatNumberValue, LIST_SEPARATOR, shortService, splitList } from "./profile-cell-values";
 import { ProfileGorillaLink } from "./profile-gorilla-link";
 
 const column = columnHelper<ProfileRow>();
 const empty = <span className="text-ink-subtle">—</span>;
 
-/** The quick-view columns until a user picks their own (max 6, plus Profile). */
-export const PROFILE_DEFAULT_COLUMNS = [
-  "profileStatus",
-  "location",
-  "initialClientOnBoardingInformation",
-  "services",
-  "primaryCredentialingContactEmailCompanyInformation",
-  "dataIssues",
-];
-export const PROFILE_MAX_COLUMNS = 6;
+/** "+3" after the first item; the full list is in the tooltip so rows stay one line. */
+function More({ count }: { count: number }) {
+  return count > 0 ? <span className="shrink-0 text-xs text-ink-muted tabular-nums">+{count}</span> : null;
+}
 
+/** One chip and a count, never wrapping. */
 function Chips({ values, format = (value: string) => value }: { values: string[]; format?: (value: string) => string }) {
-  if (!values.length) return empty;
-  const [first, second, ...rest] = values;
+  const [first, ...rest] = values;
+  if (!first) return empty;
   return (
-    <span className="inline-flex items-center gap-1" title={values.join(", ")}>
-      <Badge tone="outline">{format(first!)}</Badge>
-      {second ? <Badge tone="outline">{format(second)}</Badge> : null}
-      {rest.length ? <span className="text-xs text-ink-muted tabular-nums">+{rest.length}</span> : null}
+    <span className="inline-flex max-w-full items-center gap-1 align-middle" title={values.map(format).join("\n")}>
+      <Badge tone="outline" className="block min-w-0 truncate">
+        {format(first)}
+      </Badge>
+      <More count={rest.length} />
     </span>
   );
 }
 
-const split = (value: string | null, separator: string) =>
-  value ? value.split(separator).map((item) => item.trim()).filter(Boolean) : [];
-const text = (value: string | null) => (value ? <span title={value}>{value}</span> : empty);
-const shortService = (value: string) => value.replace(/^Contractor - /, "").replace(/^Single Trade - /, "");
+/** Plain text with a count, for lists of names, emails or numbers. */
+function TextList({ values }: { values: string[] }) {
+  const [first, ...rest] = values;
+  if (!first) return empty;
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 align-middle" title={values.join("\n")}>
+      <span className="min-w-0 truncate">{first}</span>
+      <More count={rest.length} />
+    </span>
+  );
+}
 
-const COMMA_LISTS = new Set([
-  "activeClientsOnBoardingInformation",
-  "additionalProgramsSelected",
-  "softwarePlatformsUsed",
-  "certificationTypesSubmitted",
-  "licenseTypesSubmitted",
-  "areasOfNeed",
-  "notInterestedIn",
-]);
-
-/** Cell renderers for columns that need more than plain text. */
+/** Cell renderers for columns that need more than the generic one. */
 const RENDERERS: Record<string, (row: ProfileRow) => ReactNode> = {
-  profileStatus: (row) => <ProfileStatusBadge status={row.values.profileStatus ?? null} />,
+  status: (row) => <ProfileStatusBadge status={row.values.status ?? null} />,
   location: (row) => {
-    const city = row.values.cityPhysicalBusinessLocationAddress;
-    const state = row.values.stateProvincePhysicalBusinessLocationAddress;
+    const { city, state } = row.values;
     if (!city && !state) return empty;
     return (
       <span title={[city, state].filter(Boolean).join(", ")}>
@@ -67,31 +61,40 @@ const RENDERERS: Record<string, (row: ProfileRow) => ReactNode> = {
     );
   },
   services: (row) => <Chips values={row.services} />,
-  owners: (row) => <Chips values={row.owners} />,
+  owners: (row) => <TextList values={row.owners} />,
   dataIssues: (row) => <DataIssueChips issues={row.dataIssues} />,
-  servicesPerformedServicesPerformed: (row) => <Chips values={split(row.values.servicesPerformedServicesPerformed ?? null, ";")} format={shortService} />,
-  numberOfEmployeesCompanyInformation: (row) => row.values.numberOfEmployeesCompanyInformation?.replace(/ Employees$/, "") ?? empty,
+  servicesPerformed: (row) => <Chips values={splitList(row.values.servicesPerformed)} format={shortService} />,
+  employees: (row) => row.values.employees?.replace(/ Employees$/, "") ?? empty,
 };
 
 const CELL_CLASS: Record<string, string> = {
-  primaryCredentialingContactEmailCompanyInformation: "max-w-56 truncate text-ink-muted",
-  businessPhoneNumberCompanyInformation: "whitespace-nowrap text-ink-muted",
-  numberOfEmployeesCompanyInformation: "whitespace-nowrap",
+  credentialingEmail: "max-w-56 truncate text-ink-muted",
+  businessPhone: "text-ink-muted",
+  afterHoursPhone: "text-ink-muted",
 };
 
 function renderCell(definition: ProfileColumn, row: ProfileRow): ReactNode {
   const custom = RENDERERS[definition.key];
   if (custom) return custom(row);
   const value = row.values[definition.key] ?? null;
-  if (COMMA_LISTS.has(definition.key)) return <Chips values={split(value, ",")} />;
-  if (definition.kind === "date") return value ? formatDate(value) : empty;
-  return text(value);
+  if (!value) return empty;
+  if (definition.kind === "number") return formatNumberValue(definition.key, value) ?? empty;
+  if (definition.kind === "date") return <span className="tabular-nums">{formatDate(value)}</span>;
+  // Lists and related rows come joined with "; ".
+  if (value.includes(LIST_SEPARATOR)) {
+    const items = splitList(value);
+    return definition.kind === "facet" ? <Chips values={items} /> : <TextList values={items} />;
+  }
+  return <span title={value}>{value}</span>;
 }
+
+const cellClass = (definition: ProfileColumn) =>
+  CELL_CLASS[definition.key] ?? (definition.kind === "number" || definition.kind === "date" ? "tabular-nums" : "max-w-60 truncate");
 
 /** The fixed Profile column plus one column per catalog entry, all hideable. */
 export function buildProfileColumns(catalog: ProfileColumn[]): DataTableColumn<ProfileRow>[] {
   const nameColumn = column.accessor("name", {
-    id: "profileName",
+    id: PROFILE_NAME_COLUMN,
     header: ({ column: col }) => <ColumnHeader column={col} title="Profile" />,
     enableHiding: false,
     meta: { label: "Profile", cellClassName: "max-w-80" },
@@ -106,7 +109,7 @@ export function buildProfileColumns(catalog: ProfileColumn[]): DataTableColumn<P
   });
 
   const catalogColumns = catalog
-    .filter((definition) => definition.key !== "profileName")
+    .filter((definition) => definition.key !== PROFILE_NAME_COLUMN)
     .map((definition) =>
       column.accessor((row) => row.values[definition.key] ?? null, {
         id: definition.key,
@@ -116,7 +119,8 @@ export function buildProfileColumns(catalog: ProfileColumn[]): DataTableColumn<P
         meta: {
           label: definition.label,
           section: definition.section,
-          cellClassName: CELL_CLASS[definition.key] ?? "max-w-60 truncate",
+          align: definition.kind === "number" ? "end" : undefined,
+          cellClassName: cellClass(definition),
         },
         cell: ({ row }) => renderCell(definition, row.original),
       }),

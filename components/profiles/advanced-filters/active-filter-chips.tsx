@@ -12,7 +12,8 @@ export function ActiveFilterChips({ catalog, applied }: ActiveFilterChipsProps) 
   const { setParams } = useSharedUrlState();
   if (!applied.length) return null;
 
-  const labels = new Map(catalog.map((column) => [column.key, column.label]));
+  const columns = new Map(catalog.map((column) => [column.key, column]));
+  const labelOf = (key: string) => columns.get(key)?.label ?? key;
   const save = (filters: AdvancedFilter[]) => setParams({ filters: filters.length ? JSON.stringify(filters) : null });
 
   return (
@@ -24,12 +25,16 @@ export function ActiveFilterChips({ catalog, applied }: ActiveFilterChipsProps) 
           className="inline-flex max-w-80 items-center gap-1 rounded-full border border-accent/30 bg-accent-soft py-0.5 pr-1 pl-2.5 text-xs text-ink"
         >
           <span className="truncate">
-            <span className="font-medium">{labels.get(filter.key) ?? filter.key}</span> {describeFilter(filter)}
+            <span className="font-medium">
+              {labelOf(filter.key)}
+              {filter.op === "between" ? ":" : ""}
+            </span>{" "}
+            {describeFilter(filter, columns.get(filter.key)?.kind)}
           </span>
           <button
             type="button"
             onClick={() => save(applied.filter((_, current) => current !== index))}
-            aria-label={`Remove filter on ${labels.get(filter.key) ?? filter.key}`}
+            aria-label={`Remove filter on ${labelOf(filter.key)}`}
             className="grid size-4 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-accent/15 hover:text-ink"
           >
             <X className="size-3" />

@@ -32,7 +32,12 @@ export const RUN_COLUMNS = column.columns([
       const Icon = row.original.type === "sync" ? RefreshCw : GitCompareArrows;
       return (
         <span className="flex items-center gap-2.5">
-          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-surface-sunken text-ink-muted">
+          <span
+            className={cn(
+              "grid size-7 shrink-0 place-items-center rounded-md",
+              row.original.type === "sync" ? "bg-surface-sunken text-ink-muted" : "bg-accent-soft text-accent",
+            )}
+          >
             <Icon aria-hidden className="size-3.5" />
           </span>
           <span className="min-w-0">

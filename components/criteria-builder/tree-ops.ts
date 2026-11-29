@@ -1,10 +1,11 @@
 import { OPERATORS, OPERATORS_BY_FIELD_TYPE, SEARCH_BOX_OPERATORS, type Operator, type ValueKind } from "@/config/operators";
 import { cloneWithNewIds } from "@/lib/matching/tree";
 import type { CriteriaGroup, CriteriaNode, CriteriaRule, FieldDefinition, RuleSource, RuleValue } from "@/lib/types";
+import { shortId } from "@/lib/utils/id";
 
 /** Pure, immutable helpers for editing a criteria tree. */
 
-const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+const newId = shortId;
 
 export function emptyValue(kind: ValueKind): RuleValue {
   switch (kind) {

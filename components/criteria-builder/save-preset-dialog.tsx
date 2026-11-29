@@ -54,7 +54,7 @@ export function SavePresetDialog({ criteria, disabled, onSaved }: SavePresetDial
             <Button variant="secondary" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit" form="save-preset-form" disabled={isSubmitting}>
+            <Button variant="primary" type="submit" form="save-preset-form" loading={isSubmitting}>
               Save preset
             </Button>
           </>

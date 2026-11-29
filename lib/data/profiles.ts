@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { ApiError } from "@/lib/api/client";
 import { profilesApi, type ProfileListParams } from "@/lib/api/profiles";
 import { isApiHealthy } from "@/lib/api/server";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import type { ColumnOptions, Page, ProfileColumn, ProfileDetail, ProfileFilterOptions, ProfileRow } from "@/lib/types";
 
 export type ProfileQuery = ProfileListParams;
@@ -37,6 +38,14 @@ export async function getProfile(id: string): Promise<ProfileDetail | null> {
   }
 }
 
+/** A profile's name for the page title. The read is cached, so the session is confirmed first: an ended one learns nothing. */
+export async function getProfileTitle(id: string): Promise<string> {
+  // An unreachable API leaves the plain title (the page reports it); a missing or ended session still redirects.
+  const user = await getCurrentUser().catch((error: unknown) => (error instanceof ApiError ? null : Promise.reject(error)));
+  const profile = user ? await getProfile(id).catch(() => null) : null;
+  return profile?.name ?? "Profile";
+}
+
 export async function getProfileFilterOptions(): Promise<ProfileFilterOptions> {
   "use cache";
   cacheLife(REFERENCE_LIFE);
@@ -68,7 +77,7 @@ export async function getProfileStats() {
   await connection();
   const [options, flagged] = await Promise.all([
     getProfileFilterOptions(),
-    getProfiles({ page: 1, pageSize: 1, sort: null, filters: { ...NO_FILTERS, dataIssues: ["any"] } }),
+    getProfiles({ page: 1, pageSize: 1, sort: null, columns: ["name"], filters: { ...NO_FILTERS, dataIssues: ["any"] } }),
   ]);
   const byIssue = Object.fromEntries(options.dataIssues.map(({ value, count }) => [value, count]));
   return { total: options.total, flagged: flagged?.total ?? 0, byIssue };

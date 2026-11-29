@@ -28,6 +28,10 @@ type PresetCardProps = {
   highlighted: boolean;
   onDuplicate: () => void;
   onDelete: () => void;
+  /** Edit, duplicate and delete (presets.manage). */
+  canManage: boolean;
+  /** Start a campaign from it (campaigns.manage). */
+  canUse: boolean;
 };
 
 function Metric({ label, value, className }: { label: string; value: number; className?: string }) {
@@ -67,7 +71,7 @@ function UsedIn({ usedIn }: { usedIn: FilterPresetSummary["usedIn"] }) {
 }
 
 /** One saved preset: what it checks, how many profiles it finds, and where it's used. */
-export function PresetCard({ preset, fields, searchBoxes, highlighted, onDuplicate, onDelete }: PresetCardProps) {
+export function PresetCard({ preset, fields, searchBoxes, highlighted, onDuplicate, onDelete, canManage, canUse }: PresetCardProps) {
   const editHref = `/filter-presets/${preset.id}`;
   const extraSubjects = preset.subjects.length - MAX_SUBJECTS;
   const pool = preset.estimate.strong + preset.estimate.possible;
@@ -103,32 +107,42 @@ export function PresetCard({ preset, fields, searchBoxes, highlighted, onDuplica
               Updated {formatRelative(preset.updatedAt)} · {preset.createdByName}
             </p>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${preset.name}`} className="-mt-1 -mr-2">
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem asChild>
-                <Link href={editHref}>
-                  <Pencil /> Edit preset
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href={`/campaigns/new?preset=${preset.id}`}>
-                  <Megaphone /> Use in new campaign
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onDuplicate}>
-                <Copy /> Duplicate
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem tone="danger" onSelect={onDelete}>
-                <Trash2 /> Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {canManage || canUse ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${preset.name}`} className="-mt-1 -mr-2">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                {canManage ? (
+                  <DropdownMenuItem asChild>
+                    <Link href={editHref}>
+                      <Pencil /> Edit preset
+                    </Link>
+                  </DropdownMenuItem>
+                ) : null}
+                {canUse ? (
+                  <DropdownMenuItem asChild>
+                    <Link href={`/campaigns/new?preset=${preset.id}`}>
+                      <Megaphone /> Use in new campaign
+                    </Link>
+                  </DropdownMenuItem>
+                ) : null}
+                {canManage ? (
+                  <>
+                    <DropdownMenuItem onSelect={onDuplicate}>
+                      <Copy /> Duplicate
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem tone="danger" onSelect={onDelete}>
+                      <Trash2 /> Delete
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
         </header>
 
         {preset.description ? (
@@ -175,12 +189,14 @@ export function PresetCard({ preset, fields, searchBoxes, highlighted, onDuplica
 
       <footer className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
         <UsedIn usedIn={preset.usedIn} />
-        <Button asChild variant="ghost" size="sm" className="-mr-2 text-accent hover:text-accent">
-          <Link href={`/campaigns/new?preset=${preset.id}`}>
-            Use in campaign
-            <ArrowRight className="transition-transform duration-200 group-hover:translate-x-0.5" />
-          </Link>
-        </Button>
+        {canUse ? (
+          <Button asChild variant="ghost" size="sm" className="-mr-2 text-accent hover:text-accent">
+            <Link href={`/campaigns/new?preset=${preset.id}`}>
+              Use in campaign
+              <ArrowRight className="transition-transform duration-200 group-hover:translate-x-0.5" />
+            </Link>
+          </Button>
+        ) : null}
       </footer>
     </article>
   );

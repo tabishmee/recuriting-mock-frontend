@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, CalendarDays, Check, Loader2, Repeat } from "lucide-react";
+import { CalendarClock, CalendarDays, Check, Repeat } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ToggleGroup } from "radix-ui";
 import { useState, useTransition } from "react";
@@ -75,8 +75,8 @@ export function ScheduleDialog({ open, onOpenChange, initial }: ScheduleDialogPr
             <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={pending}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={save} disabled={pending}>
-              {pending ? <Loader2 className="animate-spin" /> : null} Save schedule
+            <Button variant="primary" onClick={save} loading={pending}>
+              Save schedule
             </Button>
           </>
         }

@@ -31,8 +31,8 @@ function CountCell({ value, tone }: { value: number; tone: "strong" | "possible"
   );
 }
 
-/** `onDelete` opens the confirmation; the table owns it so the row can leave at once. */
-export const createCampaignColumns = (onDelete: (campaign: CampaignListItem) => void) => column.columns([
+/** `onDelete` opens the confirmation; the table owns it so the row can leave at once. Edit and delete only when `canManage`. */
+export const createCampaignColumns = (onDelete: (campaign: CampaignListItem) => void, canManage: boolean) => column.columns([
   column.accessor("name", {
     header: ({ column: col }) => <ColumnHeader column={col} title="Campaign" />,
     enableHiding: false,
@@ -105,15 +105,19 @@ export const createCampaignColumns = (onDelete: (campaign: CampaignListItem) => 
               <BarChart3 /> Open results
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href={`/campaigns/${row.original.id}/edit`}>
-              <Pencil /> Edit campaign
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem tone="danger" onSelect={() => onDelete(row.original)}>
-            <Trash2 /> Delete
-          </DropdownMenuItem>
+          {canManage ? (
+            <>
+              <DropdownMenuItem asChild>
+                <Link href={`/campaigns/${row.original.id}/edit`}>
+                  <Pencil /> Edit campaign
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem tone="danger" onSelect={() => onDelete(row.original)}>
+                <Trash2 /> Delete
+              </DropdownMenuItem>
+            </>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     ),

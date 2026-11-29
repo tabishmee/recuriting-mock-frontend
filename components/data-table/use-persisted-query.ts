@@ -51,7 +51,10 @@ export function usePersistedQuery(storageKey: string, keys: readonly string[]) {
     const stored = load(storageKey);
     if (current || !stored) return;
     restoring.current = true;
-    router.replace(`${pathname}?${stored}`, { scroll: false });
+    // Params this hook doesn't remember (e.g. `cols`) stay as they are.
+    const next = new URLSearchParams(window.location.search);
+    new URLSearchParams(stored).forEach((value, key) => next.append(key, value));
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   });
 
   // Runs on mount and each time the page is shown again (Next keeps visited pages alive while hidden).

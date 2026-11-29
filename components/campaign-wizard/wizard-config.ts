@@ -26,7 +26,7 @@ export const WIZARD_STEPS = [
     description: "Who qualifies",
     fields: ["criteria", "includeMissingFields", "excludeRecruited"],
   },
-  { id: "content", label: "Content", description: "Template, questions, drip", fields: ["templateId", "questionSetId", "dripSequenceId"] },
+  { id: "content", label: "Content", description: "What recipients get", fields: ["emailMode", "templateId", "dripSequenceId"] },
   { id: "review", label: "Review", description: "Check and run", fields: [] },
 ] as const satisfies readonly { id: string; label: string; description: string; fields: readonly (keyof CampaignFormValues)[] }[];
 

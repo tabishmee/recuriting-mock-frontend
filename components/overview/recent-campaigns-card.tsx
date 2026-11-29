@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { CAMPAIGN_TYPES } from "@/config/campaign-types";
+import { Can } from "@/components/auth/permissions-provider";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { CampaignStatusBadge } from "@/components/status/status-badges";
 import { StatusStackedBar } from "@/components/status/status-stacked-bar";
@@ -27,9 +28,11 @@ export function RecentCampaignsCard({ campaigns }: { campaigns: CampaignListItem
         <EmptyState
           message="No campaigns yet."
           action={
-            <Button asChild variant="primary" size="sm">
-              <Link href="/campaigns/new">New campaign</Link>
-            </Button>
+            <Can permission="campaigns.manage">
+              <Button asChild variant="primary" size="sm">
+                <Link href="/campaigns/new">New campaign</Link>
+              </Button>
+            </Can>
           }
         />
       ) : (
