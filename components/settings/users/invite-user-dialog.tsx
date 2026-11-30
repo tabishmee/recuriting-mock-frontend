@@ -34,7 +34,7 @@ function InviteSent({ outcome }: { outcome: InviteOutcome }) {
           Invitation sent to <span className="inline-block max-w-full font-medium break-all">{user.email}</span>.
         </p>
         <p className="max-w-sm text-xs text-ink-muted">
-          {user.name} sets their own password from the link. It works for 7 days; you can resend it from the team list.
+          {user.name} sets their own password from the link. It works for 7 days. If it doesn&apos;t arrive, ask them to check spam; you can resend it from the team list after 15 minutes.
         </p>
       </div>
     );
