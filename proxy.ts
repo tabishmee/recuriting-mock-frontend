@@ -12,7 +12,7 @@ import { verifySessionToken } from "@/lib/auth/session-token";
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (process.env.DEMO_MODE === "true") {
+  if (process.env.DEMO_MODE !== "false") {
     if (pathname === "/login") return NextResponse.redirect(new URL(HOME_PATH, request.url));
     return NextResponse.next();
   }

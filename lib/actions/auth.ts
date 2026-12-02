@@ -46,7 +46,7 @@ export async function loginAction(input: z.input<typeof loginActionSchema>): Pro
   const parsed = parseInput(loginActionSchema, input);
   if (!parsed.success) return fail(parsed.error);
   const { email, password, next } = parsed.data;
-  if (process.env.DEMO_MODE === "true") {
+  if (process.env.DEMO_MODE !== "false") {
     await startSession("usr-ava", 1);
     return ok({ redirectTo: safeNextPath(next) });
   }

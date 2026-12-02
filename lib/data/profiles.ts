@@ -12,7 +12,7 @@ export type ProfileQuery = ProfileListParams;
 // Synced data changes only when a Zoho sync runs, so short-lived caches are safe. The API caches too.
 const PAGE_LIFE = { stale: 30, revalidate: 60, expire: 300 };
 const REFERENCE_LIFE = { stale: 60, revalidate: 300, expire: 3600 };
-const DEMO_MODE = process.env.DEMO_MODE === "true";
+const DEMO_MODE = process.env.DEMO_MODE !== "false";
 
 const demoNames = [
   "Northstar Restoration Group", "Blue Ridge Roofing Co.", "Cedar & Stone Builders", "Harborlight Property Response",

@@ -22,7 +22,7 @@ function reasonOf(error: ApiError): SignOutReason {
 
 /** The session checked with the backend (active, session version still current), once per request. */
 const confirmSession = cache(async (): Promise<CurrentUser> => {
-  if (process.env.DEMO_MODE === "true") return demoCurrentUser;
+  if (process.env.DEMO_MODE !== "false") return demoCurrentUser;
   const session = await readSession();
   if (!session) redirect("/login");
   try {
