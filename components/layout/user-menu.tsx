@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LogOut, Settings, UserRound, UsersRound } from "lucide-react";
+import { ChevronDown, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useTransition } from "react";
 import { ACCOUNT_PATH } from "@/config/auth";
@@ -14,7 +14,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { logoutAction } from "@/lib/actions/auth";
-import { can } from "@/lib/auth/permissions";
 import type { User } from "@/lib/types";
 import { Avatar } from "./avatar";
 
@@ -51,20 +50,6 @@ export function UserMenu({ user }: { user: Pick<User, "name" | "email" | "role" 
             <UserRound /> Your account
           </Link>
         </DropdownMenuItem>
-        {can(user.role, "users.manage") ? (
-          <DropdownMenuItem asChild>
-            <Link href="/settings/users-roles">
-              <UsersRound /> Users &amp; roles
-            </Link>
-          </DropdownMenuItem>
-        ) : null}
-        {can(user.role, "settings.manage") ? (
-          <DropdownMenuItem asChild>
-            <Link href="/settings/general">
-              <Settings /> Settings
-            </Link>
-          </DropdownMenuItem>
-        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           disabled={signingOut}

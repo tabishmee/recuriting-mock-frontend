@@ -9,7 +9,7 @@ export default function NotFound() {
         <h1 className="mt-2 text-2xl font-semibold text-ink">We couldn&apos;t find that page.</h1>
         <p className="mt-1 text-sm text-ink-muted">It may have been moved, or the link is incomplete.</p>
         <Button asChild variant="primary" className="mt-6">
-          <Link href="/overview">Back to overview</Link>
+          <Link href="/profiles">Back to profiles</Link>
         </Button>
       </div>
     </div>

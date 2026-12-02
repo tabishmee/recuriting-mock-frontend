@@ -88,6 +88,6 @@ describe("loginAction", () => {
 
   it("only returns to a same-site page", async () => {
     await expect(signIn("/campaigns?tab=1")).resolves.toEqual({ ok: true, data: { redirectTo: "/campaigns?tab=1" } });
-    await expect(signIn("/\\evil.com")).resolves.toEqual({ ok: true, data: { redirectTo: "/overview" } });
+    await expect(signIn("/\\evil.com")).resolves.toEqual({ ok: true, data: { redirectTo: "/profiles" } });
   });
 });

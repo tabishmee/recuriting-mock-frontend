@@ -4,6 +4,7 @@ import { ACCOUNT_PATH, type SignOutReason } from "@/config/auth";
 import { ApiError } from "@/lib/api/client";
 import { authApi, type SessionActor } from "@/lib/api/users";
 import type { CurrentUser } from "@/lib/types";
+import { demoCurrentUser } from "@/lib/demo/store";
 import { can, deniedMessage, type Permission, type Viewer } from "./permissions";
 import { readSession } from "./session";
 
@@ -21,6 +22,7 @@ function reasonOf(error: ApiError): SignOutReason {
 
 /** The session checked with the backend (active, session version still current), once per request. */
 const confirmSession = cache(async (): Promise<CurrentUser> => {
+  if (process.env.DEMO_MODE === "true") return demoCurrentUser;
   const session = await readSession();
   if (!session) redirect("/login");
   try {

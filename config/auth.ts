@@ -7,7 +7,7 @@ export const SESSION_COOKIE = "res_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 12;
 
 /** Where users land after signing in, and their own account page. */
-export const HOME_PATH = "/overview";
+export const HOME_PATH = "/profiles";
 export const ACCOUNT_PATH = "/account";
 
 /** Pages anyone can open without a session (sign-in, password help, invite links). */

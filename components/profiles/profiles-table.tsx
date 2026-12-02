@@ -13,7 +13,6 @@ import {
 } from "@/config/profile-columns";
 import { DataTable } from "@/components/data-table/data-table";
 import { FacetFilter, ResetFilters } from "@/components/data-table/facet-filter";
-import { SearchFilter } from "@/components/data-table/search-filter";
 import { usePersistedQuery } from "@/components/data-table/use-persisted-query";
 import type { SelectOption } from "@/components/ui/select";
 import type { AdvancedFilter, Page, ProfileColumn, ProfileFilterOptions, ProfileRow, SortParam } from "@/lib/types";
@@ -76,7 +75,6 @@ export function ProfilesTable({ page, sort, options, catalog, advanced, columnCo
         emptyMessage="No profiles match this search and these filters."
         toolbar={
           <>
-            <SearchFilter placeholder="Search name, TIN, email, phone, website, city, person…" className="sm:w-64" />
             <FacetFilter param="status" label="Status" options={withCounts(options.status)} />
             <FacetFilter param="state" label="State" options={withCounts(options.state)} />
             <FacetFilter param="initialClient" label="Initial client" options={withCounts(options.initialClient)} />

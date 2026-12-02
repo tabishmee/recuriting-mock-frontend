@@ -1,14 +1,4 @@
-import {
-  Activity,
-  Boxes,
-  Building2,
-  LayoutDashboard,
-  Mail,
-  Megaphone,
-  Settings,
-  SlidersHorizontal,
-  type LucideIcon,
-} from "lucide-react";
+import { Building2, type LucideIcon } from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
 
 /** `permission`: shown only to roles that have it. */
@@ -18,26 +8,7 @@ export type NavGroup = { label: string; items: NavItem[] };
 export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Workspace",
-    items: [
-      { label: "Overview", href: "/overview", icon: LayoutDashboard },
-      { label: "Profiles", href: "/profiles", icon: Building2 },
-      { label: "Campaigns", href: "/campaigns", icon: Megaphone },
-    ],
-  },
-  {
-    label: "Configure",
-    items: [
-      { label: "Filter Presets", href: "/filter-presets", icon: SlidersHorizontal },
-      { label: "Search Boxes", href: "/search-boxes", icon: Boxes },
-      { label: "Content", href: "/content/templates", icon: Mail },
-    ],
-  },
-  {
-    label: "System",
-    items: [
-      { label: "Sync & Logs", href: "/sync-logs", icon: Activity },
-      { label: "Settings", href: "/settings/general", icon: Settings, permission: "settings.manage" },
-    ],
+    items: [{ label: "Profiles", href: "/profiles", icon: Building2 }],
   },
 ];
 

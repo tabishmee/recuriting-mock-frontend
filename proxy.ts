@@ -12,6 +12,10 @@ import { verifySessionToken } from "@/lib/auth/session-token";
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (process.env.DEMO_MODE === "true") {
+    if (pathname === "/login") return NextResponse.redirect(new URL(HOME_PATH, request.url));
+    return NextResponse.next();
+  }
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySessionToken(token, sessionSecret()) : null;
   const isApi = pathname.startsWith("/api/");

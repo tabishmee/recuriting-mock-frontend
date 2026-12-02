@@ -73,14 +73,14 @@ export function ProfileHeader({
   ];
 
   return (
-    <header className="mb-5">
+    <header className="profile-record-header mb-5">
       <Link href={back.href} className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink">
         <ArrowLeft aria-hidden className="size-3.5" /> {back.label}
       </Link>
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-6">
         <div className="w-full min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words text-ink">{profile.name}</h1>
+            <h1 className="profile-record-title min-w-0 text-2xl font-semibold tracking-tight break-words text-ink">{profile.name}</h1>
             <ProfileStatusBadge status={profile.status} />
           </div>
           {legal || dba ? (
@@ -112,7 +112,7 @@ export function ProfileHeader({
             ) : null}
           </div>
         </div>
-        <ProfileGorillaLink profileId={profile.id} profileName={profile.name} />
+        <ProfileGorillaLink profileId={profile.id} profileName={profile.name} className="profile-source-link" />
       </div>
 
       {/* A fixed grid with 1px gaps over the border colour: every cell the same size, every line aligned. */}

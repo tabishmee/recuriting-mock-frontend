@@ -1,0 +1,189 @@
+.profile-editorial-theme {
+  --background: #f1ede5;
+  --surface: #fffdf8;
+  --surface-muted: #f8f6f1;
+  --surface-sunken: #ebe6dc;
+  --ink: #24231f;
+  --ink-muted: #625f57;
+  --ink-subtle: #77736b;
+  --border: #d7d1c5;
+  --border-strong: #bfb7a8;
+
+  --primary: #fffdf8;
+  --primary-hover: #f1ece2;
+  --primary-foreground: #24231f;
+  --primary-ink-muted: #625f57;
+  --primary-border: #d7d1c5;
+
+  --accent: #b94f31;
+  --accent-hover: #9e4027;
+  --accent-foreground: #fffdf8;
+  --accent-soft: #f6e8e1;
+
+  --strong: #46745d;
+  --strong-soft: #e5ede7;
+  --possible: #946817;
+  --possible-soft: #f3ead1;
+  --ncq: #69665f;
+  --ncq-soft: #ebe8e0;
+  --danger: #a84d3c;
+  --danger-soft: #f7e6e0;
+  --info: #58748a;
+  --info-soft: #e7edf0;
+
+  --overlay: rgb(32 32 29 / 0.28);
+  --shadow-color: rgb(69 62 48 / 0.07);
+  background: var(--background);
+  color: var(--ink);
+  font-family: var(--font-inter), ui-sans-serif, sans-serif;
+}
+
+.profile-editorial-theme button,
+.profile-editorial-theme input,
+.profile-editorial-theme textarea,
+.profile-editorial-theme select,
+.profile-editorial-theme [role="button"] {
+  font-family: var(--font-inter), ui-sans-serif, sans-serif;
+}
+
+.profile-editorial-theme > header {
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+}
+
+.profile-editorial-theme main {
+  background: var(--background);
+}
+
+.profile-editorial-theme h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+.profile-editorial-theme main > div h1 {
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  line-height: 1.08;
+}
+
+.profile-editorial-theme [role="tablist"] {
+  gap: 20px;
+  border-bottom-color: var(--border);
+}
+
+.profile-editorial-theme [role="tab"] {
+  height: 44px;
+  font-family: var(--font-inter), ui-sans-serif, sans-serif;
+  font-size: 13px;
+}
+
+.profile-editorial-theme [role="tab"][aria-selected="true"] {
+  color: var(--accent);
+}
+
+.profile-editorial-theme [role="tab"][aria-selected="true"] > span:last-child {
+  background: var(--accent);
+  height: 2px;
+  border-radius: 0;
+}
+
+.profile-editorial-theme table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: var(--font-inter), ui-sans-serif, sans-serif;
+}
+
+.profile-editorial-theme thead th {
+  height: 42px;
+  background: var(--surface-muted);
+  color: var(--ink-muted);
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-editorial-theme tbody tr {
+  height: 58px;
+  transition: background 120ms ease;
+}
+
+.profile-editorial-theme tbody tr:hover {
+  background: var(--accent-soft);
+}
+
+.profile-editorial-theme tbody td {
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-editorial-theme tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.profile-editorial-theme input,
+.profile-editorial-theme [role="combobox"] {
+  border-radius: 7px;
+  background: var(--surface);
+}
+
+.profile-editorial-theme button[class*="rounded-lg"],
+.profile-editorial-theme a[class*="rounded-lg"] {
+  border-radius: 7px;
+}
+
+.profile-editorial-theme [role="tabpanel"] h2 {
+  font-family: var(--font-inter), ui-sans-serif, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.profile-editorial-theme [role="tabpanel"] {
+  animation: editorial-enter 260ms cubic-bezier(.16,1,.3,1);
+}
+
+.profile-editorial-theme .profile-record-title {
+  font-size: clamp(1.55rem, 2.8vw, 2rem);
+  line-height: 1.12;
+}
+
+.profile-editorial-theme .profile-record-header {
+  font-family: var(--font-inter), ui-sans-serif, sans-serif;
+}
+
+@keyframes editorial-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 639px) {
+  .profile-editorial-theme .profile-record-title {
+    font-size: 1.45rem;
+    line-height: 1.16;
+    letter-spacing: -0.035em;
+  }
+
+  .profile-editorial-theme .profile-source-link {
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .profile-editorial-theme [data-profile-toolbar] {
+    align-items: stretch;
+    padding: 10px;
+  }
+
+  .profile-editorial-theme [data-profile-toolbar-filters] {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .profile-editorial-theme [data-profile-toolbar-filters] > div:first-child {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .profile-editorial-theme [data-profile-toolbar-actions] {
+    width: 100%;
+    justify-content: space-between;
+    align-self: stretch;
+  }
+}

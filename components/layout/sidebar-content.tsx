@@ -18,9 +18,9 @@ export function SidebarContent({ collapsed, onNavigate, footer }: SidebarContent
       {/* 18px padding centers the 28px badge in the 64px rail; same in both states. */}
       <div className="flex h-14 shrink-0 items-center px-[18px]">
         <Link
-          href="/overview"
+          href="/profiles"
           onClick={onNavigate}
-          aria-label="Recruiting Engagement System, go to Overview"
+          aria-label="Recruiting Engagement System, go to Profiles"
           className="flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-primary-foreground"
         >
           <span

@@ -131,9 +131,9 @@ function DataTableView<TData extends RowData>({
   return (
     <Card className="overflow-hidden">
       {hasToolbar ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <div className={cn("flex min-w-0 flex-wrap items-center gap-2", wrapToolbar ? "flex-[1_1_auto] xl:flex-[1_1_0%]" : "flex-1")}>{toolbar}</div>
-          <div className="flex shrink-0 items-center gap-2 self-start">
+        <div data-profile-toolbar className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+          <div data-profile-toolbar-filters className={cn("flex min-w-0 flex-wrap items-center gap-2", wrapToolbar ? "flex-[1_1_auto] xl:flex-[1_1_0%]" : "flex-1")}>{toolbar}</div>
+          <div data-profile-toolbar-actions className="flex shrink-0 items-center gap-2 self-start">
             {toolbarEnd}
             {showColumnToggle && columnPreferences ? (
               <ColumnPicker
